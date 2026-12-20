@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Say v0.1 — Language Studio &amp; Playground</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .code-editor {
+      tab-size: 4;
+      -moz-tab-size: 4;
+      line-height: 1.65;
+    }
+    .line-gutter {
+      line-height: 1.65;
+      user-select: none;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Toolbar -->
+  <header class="border-b border-slate-800 bg-slate-900/95 sticky top-0 z-20">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+          S
+        </div>
+        <div class="flex items-baseline gap-2 min-w-0">
+          <h1 class="font-bold text-base tracking-tight text-white truncate">Say</h1>
+          <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700 shrink-0">v0.1 .say</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="presetSelect" aria-label="Choose example program"
+          class="bg-slate-800 hover:bg-slate-750 text-slate-100 text-xs sm:text-sm rounded-lg border border-slate-700 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400/60 max-w-[145px] sm:max-w-none">
+          <option value="basics">Beginner Basics</option>
+          <option value="tasks">Tasks &amp; Tests</option>
+          <option value="blueprints">Blueprints &amp; Errors</option>
+          <option value="api">API Server Demo</option>
+        </select>
+
+        <button id="runBtn" type="button"
+          class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-lg transition shadow-sm cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span>Run</span>
+        </button>
+
+        <button id="copyJsBtn" type="button"
+          class="hidden sm:inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs px-3 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+          Copy JS
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 min-h-0">
+
+    <!-- Left Pane: Say Editor -->
+    <section class="flex flex-col rounded-xl border border-slate-800 bg-slate-900 overflow-hidden shadow-lg min-h-[420px] lg:min-h-[calc(100vh-5.5rem)]">
+      <!-- Editor Header -->
+      <div class="px-3.5 py-2.5 border-b border-slate-800 bg-slate-900 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="fileNameLabel" class="text-xs font-mono-code text-slate-300 truncate">main.say</span>
+          <span id="statusBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hidden sm:inline">Ready</span>
+        </div>
+        <button id="resetBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+
+      <!-- Quick Insert Chips -->
+      <div class="px-3 py-2 border-b border-slate-800/80 bg-slate-950/40 flex items-center gap-1.5 overflow-x-auto dark-scroll">
+        <span class="text-[11px] text-slate-500 shrink-0 mr-1">Insert:</span>
+        <button type="button" data-snippet='set name to "World"\nshow "Hello, {name}!"' class="snippet-btn text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 shrink-0 cursor-pointer">set / show</button>
+        <button type="button" data-snippet='if age is at least 18:\n    show "Adult"\notherwise:\n    show "Minor"' class="snippet-btn text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 shrink-0 cursor-pointer">if / otherwise</button>
+        <button type="button" data-snippet='for each item in items:\n    show item' class="snippet-btn text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 shrink-0 cursor-pointer">for each</button>
+        <button type="button" data-snippet='define task add(a: number, b: number) -> number:\n    give back a + b' class="snippet-btn text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-violet-300 border border-slate-700 shrink-0 cursor-pointer">define task</button>
+        <button type="button" data-snippet='check add(2, 3) equals 5' class="snippet-btn text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 shrink-0 cursor-pointer">check</button>
+      </div>
+
+      <!-- Editor Area -->
+      <div class="flex-1 flex relative overflow-hidden bg-slate-950/60">
+        <div id="lineNumbers" aria-hidden="true"
+          class="line-gutter font-mono-code text-xs sm:text-[13px] text-slate-600 bg-slate-900/50 border-r border-slate-800/80 py-3.5 px-2.5 text-right select-none overflow-hidden min-w-[2.6rem]">1</div>
+        <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          aria-label="Say code editor"
+          class="code-editor flex-1 w-full bg-transparent text-slate-100 font-mono-code text-xs sm:text-[13px] p-3.5 resize-none focus:outline-none overflow-auto dark-scroll"></textarea>
+      </div>
+
+      <!-- Editor Footer -->
+      <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between text-[11px] text-slate-500">
+        <span>4 spaces per block &bull; Press <kbd class="px-1 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Ctrl</kbd>+<kbd class="px-1 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Enter</kbd> to run</span>
+        <span id="cursorStats">1 line</span>
+      </div>
+    </section>
+
+    <!-- Right Pane: Output / Compiled JS / API & Reference -->
+    <section class="flex flex-col rounded-xl border border-slate-800 bg-slate-900 overflow-hidden shadow-lg min-h-[420px] lg:min-h-[calc(100vh-5.5rem)]">
+      <!-- Tabs -->
+      <div class="px-3 pt-2 border-b border-slate-800 bg-slate-900 flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-tab="output" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-t-lg border-b-2 border-emerald-400 text-white cursor-pointer shrink-0">
+          Output <span id="outputCountBadge" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-emerald-300">0</span>
+        </button>
+        <button type="button" data-tab="js" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer shrink-0">
+          Compiled JS
+        </button>
+        <button type="button" data-tab="api" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-2 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer shrink-0">
+          API &amp; Reference
+        </button>
+      </div>
+
+      <!-- Tab: Output -->
+      <div id="tab-output" class="tab-panel flex-1 flex flex-col p-3.5 overflow-auto dark-scroll gap-3">
+        <!-- Ask Inputs (shown only if code uses ask) -->
+        <div id="askInputsBox" class="hidden rounded-lg border border-sky-800/60 bg-sky-950/30 p-3">
+          <div class="text-xs font-semibold text-sky-300 mb-2">Interactive Inputs (for <code>ask</code> statements)</div>
+          <div id="askInputsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Error Coach Card -->
+        <div id="errorCoachBox" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5">
+          <div class="flex items-start gap-2.5">
+            <div class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">!</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-sm font-semibold text-rose-200">Say Error Coach</h2>
+                <span id="errorLineBadge" class="text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-rose-900/60 text-rose-200 border border-rose-700/50">Line 1</span>
+              </div>
+              <p id="errorMessageText" class="text-xs sm:text-sm text-rose-100 mt-1"></p>
+              <p id="errorHintText" class="text-xs text-rose-200/80 mt-1.5 bg-slate-950/40 rounded-lg p-2 border border-rose-800/40"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Checks Summary -->
+        <div id="checksBox" class="hidden rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300">Built-in Checks</span>
+            <span id="checksSummaryBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 passed</span>
+          </div>
+          <div id="checksList" class="flex flex-col gap-1.5"></div>
+        </div>
+
+        <!-- Console Output -->
+        <div class="flex-1 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 font-mono-code text-xs sm:text-[13px] min-h-[200px]">
+          <div class="text-[11px] font-sans text-slate-500 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+            <span>Console Output</span>
+            <span id="runTimeLabel" class="normal-case font-mono-code text-slate-500"></span>
+          </div>
+          <div id="consoleOutput" class="flex flex-col gap-1.5 text-slate-200"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Compiled JS -->
+      <div id="tab-js" class="tab-panel hidden flex-1 flex flex-col p-3.5 overflow-auto dark-scroll gap-2">
+        <div class="flex items-center justify-between">
+          <p class="text-xs text-slate-400">Live JavaScript generated from your <span class="font-mono-code text-emerald-300">.say</span> file — ready for Node.js or browsers.</p>
+          <button id="copyJsTabBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer shrink-0">Copy</button>
+        </div>
+        <pre id="compiledJsOutput" class="flex-1 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 font-mono-code text-xs text-emerald-200/95 overflow-auto dark-scroll whitespace-pre"></pre>
+      </div>
+
+      <!-- Tab: API & Reference -->
+      <div id="tab-api" class="tab-panel hidden flex-1 flex flex-col p-3.5 overflow-auto dark-scroll gap-4">
+        <!-- Simulated API Routes -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-white">Simulated API Routes</h2>
+            <span id="routesCountBadge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 routes</span>
+          </div>
+          <div id="apiRoutesList" class="text-xs text-slate-400">
+            Select the <span class="text-emerald-300 font-medium">API Server Demo</span> preset (or write <code>when GET "/path":</code>) to test routes right here.
+          </div>
+          <div id="apiResponseBox" class="hidden mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3 font-mono-code text-xs">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span id="apiResponseStatus" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300">200</span>
+              <span id="apiResponseMeta" class="text-slate-400 text-[11px]"></span>
+            </div>
+            <pre id="apiResponseBody" class="text-slate-200 whitespace-pre-wrap break-words"></pre>
+          </div>
+        </div>
+
+        <!-- Syntax Cheat Sheet -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+          <h2 class="text-sm font-semibold text-white mb-2.5">Say v0.1 Syntax Cheat Sheet</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono-code">
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Variables &amp; Constants</div>
+              <div class="text-emerald-300">set score to 0</div>
+              <div class="text-emerald-300">keep max_lives to 3</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Input &amp; Output</div>
+              <div class="text-emerald-300">show "Hi, {name}!"</div>
+              <div class="text-emerald-300">set name to ask "Name?"</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Conditions</div>
+              <div class="text-sky-300">if age is at least 18:</div>
+              <div class="text-sky-300">otherwise if x is not 0:</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Loops</div>
+              <div class="text-amber-300">repeat 3 times:</div>
+              <div class="text-amber-300">for each item in list:</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Tasks &amp; Checks</div>
+              <div class="text-violet-300">define task add(a, b):</div>
+              <div class="text-violet-300">check add(2, 3) equals 5</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 p-2.5 border border-slate-800">
+              <div class="text-slate-400 font-sans text-[11px] mb-1">Lists &amp; Errors</div>
+              <div class="text-teal-300">add "x" to items</div>
+              <div class="text-teal-300">if it fails as reason:</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-slate-800 text-emerald-300 text-xs font-medium border border-slate-700 shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied JavaScript!
+  </div>
+
+  <script>
+    const PRESETS = {
+      basics: {
+        fileName: 'hello.say',
+        code: `# Welcome to Say v0.1!
+# Plain words, 4-space indentation, zero semicolons.
+
+keep app_name to "Say"
+set name to ask "What is your name?"
+set age to ask number "How old are you?"
+
+show "Welcome to {app_name}, {name}!"
+
+if age is at least 18:
+    show "You are an adult ({age})."
+otherwise if age is at least 13:
+    show "You are a teen ({age})."
+otherwise:
+    show "You are still young — enjoy learning!"
+
+set languages to ["Python", "JavaScript", "Say"]
+add "SQL" to languages
+show "First language: {first of languages}"
+show "Total tracked: {length of languages}"
+
+repeat 2 times:
+    show "Keep building!"
+
+for each lang in languages:
+    if lang equals "Say":
+        show "-> {lang} (you are using this now!)"
+    otherwise:
+        show "   {lang}"`
+      },
+      tasks: {
+        fileName: 'math_tools.say',
+        code: `# Tasks with optional types, maybe values, and built-in checks.
+
+define task greet(name, role = "guest"):
+    give back "Welcome, {name} ({role})"
+
+define task add(a: number, b: number) -> number:
+    give back a + b
+
+define task divide(a: number, b: number) -> maybe number:
+    if b equals 0:
+        give back nothing
+    give back a / b
+
+show greet("Asha")
+show greet("Rohan", "admin")
+show "10 / 4 = {divide(10, 4)}"
+
+# Built-in tests — green badges appear in Output!
+check add(2, 3) equals 5
+check add(10, -4) equals 6
+check divide(10, 2) equals 5
+check divide(10, 0) is nothing
+check greet("Maya") equals "Welcome, Maya (guest)"`
+      },
+      blueprints: {
+        fileName: 'bank_account.say',
+        code: `# Blueprints (structured data) & friendly error handling.
+
+define blueprint BankAccount:
+    owner: text
+    balance: number = 0
+
+    define task deposit(amount: number):
+        set my.balance to my.balance + amount
+        show "Deposited {amount} for {my.owner}"
+
+    define task withdraw(amount: number):
+        if amount is greater than my.balance:
+            show "Not enough balance for {my.owner}!"
+            give back no
+        set my.balance to my.balance - amount
+        give back yes
+
+set acct to new BankAccount("Asha", 100)
+acct.deposit(50)
+acct.withdraw(30)
+show "Current balance: {acct.balance}"
+check acct.balance equals 120
+
+try:
+    set result to check_missing_variable + 1
+if it fails as reason:
+    show "Caught safely: {reason}"`
+      },
+      api: {
+        fileName: 'server.say',
+        code: `# Full-stack API route definitions simulated in browser!
+# Switch to the "API & Reference" tab to call these endpoints.
+
+set users to [
+    { id: 1, name: "Asha", role: "builder" },
+    { id: 2, name: "Rohan", role: "learner" }
+]
+
+when GET "/api/users":
+    send json users
+
+when GET "/api/status":
+    send status 200 with json { app: "Say API", version: "0.1", count: length of users }
+
+when POST "/api/users":
+    set next_id to length of users + 1
+    set created to { id: next_id, name: "Maya", role: "member" }
+    add created to users
+    send status 201 with json created
+
+show "Registered {length of users} users and 3 API routes."
+show "Open the 'API & Reference' tab to test GET / POST live."`
+      }
+    };
+
+    // State
+    let currentPresetKey = 'basics';
+    let askValues = {
+      'What is your name?': 'Asha',
+      'How old are you?': '21'
+    };
+    let lastRoutes = [];
+    let lastJsCode = '';
+
+    // DOM elements
+    const presetSelect = document.getElementById('presetSelect');
+    const runBtn = document.getElementById('runBtn');
+    const copyJsBtn = document.getElementById('copyJsBtn');
+    const copyJsTabBtn = document.getElementById('copyJsTabBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const codeEditor = document.getElementById('codeEditor');
+    const lineNumbers = document.getElementById('lineNumbers');
+    const fileNameLabel = document.getElementById('fileNameLabel');
+    const statusBadge = document.getElementById('statusBadge');
+    const cursorStats = document.getElementById('cursorStats');
+    const consoleOutput = document.getElementById('consoleOutput');
+    const compiledJsOutput = document.getElementById('compiledJsOutput');
+    const outputCountBadge = document.getElementById('outputCountBadge');
+    const runTimeLabel = document.getElementById('runTimeLabel');
+    const errorCoachBox = document.getElementById('errorCoachBox');
+    const errorLineBadge = document.getElementById('errorLineBadge');
+    const errorMessageText = document.getElementById('errorMessageText');
+    const errorHintText = document.getElementById('errorHintText');
+    const checksBox = document.getElementById('checksBox');
+    const checksSummaryBadge = document.getElementById('checksSummaryBadge');
+    const checksList = document.getElementById('checksList');
+    const askInputsBox = document.getElementById('askInputsBox');
+    const askInputsList = document.getElementById('askInputsList');
+    const apiRoutesList = document.getElementById('apiRoutesList');
+    const routesCountBadge = document.getElementById('routesCountBadge');
+    const apiResponseBox = document.getElementById('apiResponseBox');
+    const apiResponseStatus = document.getElementById('apiResponseStatus');
+    const apiResponseMeta = document.getElementById('apiResponseMeta');
+    const apiResponseBody = document.getElementById('apiResponseBody');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 1700);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateGutter() {
+      const lines = codeEditor.value.split('\n');
+      const nums = [];
+      for (let i = 1; i <= lines.length; i++) nums.push(i);
+      lineNumbers.textContent = nums.join('\n');
+      cursorStats.textContent = lines.length === 1 ? '1 line' : `${lines.length} lines`;
+      lineNumbers.scrollTop = codeEditor.scrollTop;
+    }
+
+    // Extract ask prompts from source so UI can offer live inputs
+    function extractAskPrompts(source) {
+      const prompts = [];
+      const seen = new Set();
+      const re = /\bask\s+(number\s+)?"([^"]+)"/g;
+      let m;
+      while ((m = re.exec(source)) !== null) {
+        const isNum = Boolean(m[1]);
+        const label = m[2];
+        if (!seen.has(label)) {
+          seen.add(label);
+          if (!(label in askValues)) {
+            askValues[label] = isNum ? '10' : 'Learner';
+          }
+          prompts.push({ label, isNum });
+        }
+      }
+      return prompts;
+    }
+
+    function renderAskInputs(prompts) {
+      if (prompts.length === 0) {
+        askInputsBox.classList.add('hidden');
+        askInputsList.innerHTML = '';
+        return;
+      }
+      askInputsBox.classList.remove('hidden');
+      askInputsList.innerHTML = prompts.map((p, idx) => `
+        <label class="flex flex-col gap-1 text-[11px] text-slate-300">
+          <span class="truncate">${escapeHtml(p.label)}</span>
+          <input type="${p.isNum ? 'number' : 'text'}" data-ask-label="${escapeHtml(p.label)}" id="ask-input-${idx}"
+            value="${escapeHtml(askValues[p.label] ?? '')}"
+            class="ask-field rounded-md bg-slate-900 border border-slate-700 px-2.5 py-1 text-xs text-white focus:outline-none focus:ring-2 focus:ring-sky-400/50" />
+        </label>
+      `).join('');
+
+      askInputsList.querySelectorAll('.ask-field').forEach(inp => {
+        inp.addEventListener('input', () => {
+          askValues[inp.dataset.askLabel] = inp.value;
+          runSayCode();
+        });
+      });
+    }
+
+    // Split code into string literals and non-string segments so replacements never corrupt strings
+    function mapOutsideStrings(line, transformFn) {
+      let out = '';
+      let i = 0;
+      while (i < line.length) {
+        const ch = line[i];
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          let j = i + 1;
+          while (j < line.length && line[j] !== quote) {
+            if (line[j] === '\\') j++;
+            j++;
+          }
+          const rawStr = line.slice(i, j + 1);
+          if (quote === '"' && rawStr.includes('{') && rawStr.includes('}')) {
+            const inner = rawStr.slice(1, -1).replace(/\{([^}]+)\}/g, (_, expr) => {
+              return '${' + translateExpr(expr.trim()) + '}';
+            });
+            out += '`' + inner + '`';
+          } else {
+            out += rawStr;
+          }
+          i = j + 1;
+        } else {
+          let j = i;
+          while (j < line.length && line[j] !== '"' && line[j] !== "'") {
+            j++;
+          }
+          out += transformFn(line.slice(i, j));
+          i = j;
+        }
+      }
+      return out;
+    }
+
+    function translateExpr(expr) {
+      if (!expr) return '';
+      return mapOutsideStrings(expr, (seg) => {
+        let s = seg;
+        // ask expressions
+        s = s.replace(/\bask\s+number\s+/g, '__say.askNum(');
+        s = s.replace(/\bask\s+/g, '__say.ask(');
+        // collection helpers
+        s = s.replace(/\bfirst of\s+([A-Za-z_]\w*)/g, '$1[0]');
+        s = s.replace(/\blast of\s+([A-Za-z_]\w*)/g, '$1[$1.length - 1]');
+        s = s.replace(/\blength of\s+([A-Za-z_]\w*)/g, '$1.length');
+        // my. -> this.
+        s = s.replace(/\bmy\./g, 'this.');
+        // comparisons & checks
+        s = s.replace(/\bis greater than\b/g, '>');
+        s = s.replace(/\bis less than\b/g, '<');
+        s = s.replace(/\bis at least\b/g, '>=');
+        s = s.replace(/\bis at most\b/g, '<=');
+        s = s.replace(/\bis not\b/g, '!==');
+        s = s.replace(/\bequals\b/g, '===');
+        s = s.replace(/\bis nothing\b/g, '=== null');
+        s = s.replace(/\bis empty\b/g, '.length === 0');
+        s = s.replace(/\bmod\b/g, '%');
+        // logic
+        s = s.replace(/\band\b/g, '&&');
+        s = s.replace(/\bor\b/g, '||');
+        s = s.replace(/\bnot\s+/g, '!');
+        // values
+        s = s.replace(/\byes\b/g, 'true');
+        s = s.replace(/\bno\b/g, 'false');
+        s = s.replace(/\bnothing\b/g, 'null');
+        // containment: "a" in list (only when not a for-each header)
+        return s;
+      }).replace(/(__say\.ask(?:Num)?\()(`[^`]*`|"[^"]*"|'[^']*')/g, '$1$2)');
+    }
+
+    function stripInlineComment(line) {
+      let inStr = null;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inStr) {
+          if (ch === '\\') { i++; continue; }
+          if (ch === inStr) inStr = null;
+        } else {
+          if (ch === '"' || ch === "'") inStr = ch;
+          else if (ch === '#') return line.slice(0, i);
+        }
+      }
+      return line;
+    }
+
+    function cleanParams(rawParams) {
+      if (!rawParams.trim()) return '';
+      return rawParams.split(',').map(p => {
+        const parts = p.split('=');
+        const namePart = parts[0].split(':')[0].trim();
+        if (parts.length > 1) {
+          return `${namePart} = ${translateExpr(parts.slice(1).join('=').trim())}`;
+        }
+        return namePart;
+      }).join(', ');
+    }
+
+    // Core Say v0.1 -> JavaScript Transpiler with friendly compile errors
+    function compileSay(source) {
+      const rawLines = source.replace(/\r\n/g, '\n').split('\n');
+      const jsLines = [];
+      const stack = [{ indent: -1, kind: 'root', vars: new Set(), constants: new Set() }];
+      let inBlueprint = null;
+      let blueprintFields = [];
+      let blueprintMethods = [];
+
+      function closeBlocksTo(indent) {
+        while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
+          const popped = stack.pop();
+          if (popped.kind === 'blueprint') {
+            const ctorArgs = blueprintFields.map(f => f.def ? `${f.name} = ${f.def}` : f.name).join(', ');
+            jsLines.push(`class ${popped.name} {`);
+            jsLines.push(`  constructor(${ctorArgs}) {`);
+            blueprintFields.forEach(f => {
+              jsLines.push(`    this.${f.name} = ${f.name};`);
+            });
+            jsLines.push(`  }`);
+            blueprintMethods.forEach(m => jsLines.push(m));
+            jsLines.push(`}`);
+            inBlueprint = null;
+            blueprintFields = [];
+            blueprintMethods = [];
+          } else if (popped.kind === 'route') {
+            jsLines.push(`});`);
+          } else if (inBlueprint) {
+            blueprintMethods.push(`${'  '.repeat(Math.max(0, stack.length - 1))}}`);
+          } else {
+            jsLines.push(`${'  '.repeat(Math.max(0, stack.length - 1))}}`);
+          }
+        }
+      }
+
+      function currentScope() {
+        return stack[stack.length - 1];
+      }
+
+      function hasVar(name) {
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].vars.has(name)) return true;
+        }
+        return false;
+      }
+
+      function isConstant(name) {
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].constants.has(name)) return true;
+        }
+        return false;
+      }
+
+      function emit(line) {
+        if (inBlueprint && currentScope().kind !== 'blueprint') {
+          blueprintMethods.push(line);
+        } else {
+          jsLines.push(line);
+        }
+      }
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const lineNo = i + 1;
+        const original = rawLines[i];
+        const noComment = stripInlineComment(original);
+        const trimmed = noComment.trim();
+
+        if (!trimmed) {
+          continue;
+        }
+
+        // Handle multi-line list / map literals cleanly
+        const leadingSpaces = noComment.match(/^ */)[0].length;
+        if (original.includes('\t')) {
+          throw {
+            line: lineNo,
+            message: 'Tabs were found at the start of this line.',
+            hint: 'Say uses 4 spaces for indentation so blocks always look the same everywhere. Replace the tab with spaces.'
+          };
+        }
+
+        // Check if we're inside a multi-line object/array literal
+        const prevLine = (jsLines[jsLines.length - 1] || '').trimEnd();
+        const openBracketLine = prevLine.endsWith('[') || prevLine.endsWith('{') || prevLine.endsWith(',');
+        if (openBracketLine && (trimmed === ']' || trimmed === ']' + ',' || trimmed === '}' || trimmed === '},' || trimmed.startsWith('{') || /^[A-Za-z_]\w*\s*:/.test(trimmed))) {
+          let lit = translateExpr(trimmed);
+          if (trimmed.startsWith(']') || trimmed.startsWith('}')) {
+            emit(`${'  '.repeat(Math.max(0, stack.length - 1))}${lit}${trimmed.endsWith(',') ? '' : ';'}`);
+          } else {
+            emit(`${'  '.repeat(Math.max(0, stack.length - 1))}  ${lit}`);
+          }
+          continue;
+        }
+
+        // Closing block handling
+        if (leadingSpaces <= currentScope().indent) {
+          closeBlocksTo(leadingSpaces);
+        }
+
+        const pad = '  '.repeat(Math.max(0, stack.length - 1));
+
+        // Inside blueprint body: field declarations
+        if (inBlueprint && currentScope().kind === 'blueprint') {
+          const fieldMatch = trimmed.match(/^([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)(?:\s*=\s*(.+))?$/);
+          if (fieldMatch) {
+            blueprintFields.push({
+              name: fieldMatch[1],
+              type: fieldMatch[2],
+              def: fieldMatch[3] ? translateExpr(fieldMatch[3].trim()) : null
+            });
+            continue;
+          }
+        }
+
+        // 1. Blueprint definition
+        const bpMatch = trimmed.match(/^define blueprint\s+([A-Za-z_]\w*):$/);
+        if (bpMatch) {
+          inBlueprint = bpMatch[1];
+          blueprintFields = [];
+          blueprintMethods = [];
+          stack.push({ indent: leadingSpaces, kind: 'blueprint', name: bpMatch[1], vars: new Set(), constants: new Set() });
+          continue;
+        }
+
+        // 2. Task definition
+        const taskMatch = trimmed.match(/^define task\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(?:\s*->\s*[^:]+)?\s*:$/);
+        if (taskMatch) {
+          const fnName = taskMatch[1];
+          const params = cleanParams(taskMatch[2]);
+          const paramNames = taskMatch[2].split(',').map(p => p.split('=')[0].split(':')[0].trim()).filter(Boolean);
+          if (inBlueprint) {
+            blueprintMethods.push(`  ${fnName}(${params}) {`);
+            stack.push({ indent: leadingSpaces, kind: 'method', vars: new Set(paramNames), constants: new Set() });
+          } else {
+            emit(`${pad}function ${fnName}(${params}) {`);
+            stack.push({ indent: leadingSpaces, kind: 'function', vars: new Set(paramNames), constants: new Set() });
+          }
+          continue;
+        }
+        if (/^define task\b/.test(trimmed) && !trimmed.endsWith(':')) {
+          throw {
+            line: lineNo,
+            message: 'This task definition is missing a colon ":" at the end.',
+            hint: `Try adding ":" at the end: ${trimmed}:`
+          };
+        }
+
+        // 3. API route: when GET "/path":
+        const routeMatch = trimmed.match(/^when\s+(GET|POST|PUT|DELETE)\s+"([^"]+)"\s*:$/i);
+        if (routeMatch) {
+          const method = routeMatch[1].toUpperCase();
+          const path = routeMatch[2];
+          emit(`${pad}__say.route("${method}", "${path}", function(__req) {`);
+          stack.push({ indent: leadingSpaces, kind: 'route', vars: new Set(['__req']), constants: new Set() });
+          continue;
+        }
+
+        // 4. send status N with json expr / send json expr
+        const sendStatusJson = trimmed.match(/^send status\s+(\d+)\s+with json\s+(.+)$/);
+        if (sendStatusJson) {
+          emit(`${pad}return { status: ${sendStatusJson[1]}, body: ${translateExpr(sendStatusJson[2].trim())} };`);
+          continue;
+        }
+        const sendStatus = trimmed.match(/^send status\s+(\d+)\s+with\s+(.+)$/);
+        if (sendStatus) {
+          emit(`${pad}return { status: ${sendStatus[1]}, body: ${translateExpr(sendStatus[2].trim())} };`);
+          continue;
+        }
+        const sendJson = trimmed.match(/^send json\s+(.+)$/);
+        if (sendJson) {
+          emit(`${pad}return { status: 200, body: ${translateExpr(sendJson[1].trim())} };`);
+          continue;
+        }
+
+        // 5. Variables & Constants
+        const keepMatch = trimmed.match(/^keep\s+([A-Za-z_]\w*)\s+to\s+(.+)$/);
+        if (keepMatch) {
+          const [, name, val] = keepMatch;
+          currentScope().vars.add(name);
+          currentScope().constants.add(name);
+          const keepExpr = translateExpr(val.trim());
+          emit(`${pad}const ${name} = ${keepExpr}${(keepExpr.endsWith('[') || keepExpr.endsWith('{')) ? '' : ';'}`);
+          continue;
+        }
+
+        const setMatch = trimmed.match(/^set\s+(my\.[A-Za-z_]\w*|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s+to\s+(.+)$/);
+        if (setMatch) {
+          const [, target, val] = setMatch;
+          const expr = translateExpr(val.trim());
+          const semi = (expr.endsWith('[') || expr.endsWith('{')) ? '' : ';';
+          if (target.startsWith('my.')) {
+            emit(`${pad}this.${target.slice(3)} = ${expr}${semi}`);
+          } else if (target.includes('.')) {
+            emit(`${pad}${target} = ${expr}${semi}`);
+          } else if (isConstant(target)) {
+            throw {
+              line: lineNo,
+              message: `You tried to change "${target}", but it was locked with "keep".`,
+              hint: `If "${target}" should change later, use "set ${target} to ..." instead of "keep".`
+            };
+          } else if (hasVar(target)) {
+            emit(`${pad}${target} = ${expr}${semi}`);
+          } else {
+            currentScope().vars.add(target);
+            emit(`${pad}let ${target} = ${expr}${semi}`);
+          }
+          continue;
+        }
+        if (/^set\s+[A-Za-z_]\w*\s*=/.test(trimmed)) {
+          throw {
+            line: lineNo,
+            message: 'In Say, use "to" instead of "=" when setting a variable.',
+            hint: `Rewrite it as: ${trimmed.replace('=', 'to')}`
+          };
+        }
+
+        // 6. Output
+        const showMatch = trimmed.match(/^show\s+(.+)$/);
+        if (showMatch) {
+          emit(`${pad}__say.show(${translateExpr(showMatch[1].trim())});`);
+          continue;
+        }
+
+        // 7. Built-in checks
+        const checkEqMatch = trimmed.match(/^check\s+(.+?)\s+equals\s+(.+)$/);
+        if (checkEqMatch) {
+          const left = translateExpr(checkEqMatch[1].trim());
+          const right = translateExpr(checkEqMatch[2].trim());
+          const label = trimmed.replace(/^check\s+/, '').replace(/"/g, '\\"');
+          emit(`${pad}__say.check("${label}", (${left}) === (${right}), ${left}, ${right});`);
+          continue;
+        }
+        const checkNullMatch = trimmed.match(/^check\s+(.+?)\s+is nothing$/);
+        if (checkNullMatch) {
+          const left = translateExpr(checkNullMatch[1].trim());
+          const label = trimmed.replace(/^check\s+/, '').replace(/"/g, '\\"');
+          emit(`${pad}__say.check("${label}", (${left}) === null, ${left}, null);`);
+          continue;
+        }
+
+        // 8. List mutations
+        const addMatch = trimmed.match(/^add\s+(.+?)\s+to\s+([A-Za-z_]\w*)$/);
+        if (addMatch) {
+          emit(`${pad}${addMatch[2]}.push(${translateExpr(addMatch[1].trim())});`);
+          continue;
+        }
+        const removeMatch = trimmed.match(/^remove\s+(.+?)\s+from\s+([A-Za-z_]\w*)$/);
+        if (removeMatch) {
+          emit(`${pad}__say.remove(${removeMatch[2]}, ${translateExpr(removeMatch[1].trim())});`);
+          continue;
+        }
+
+        // 9. Conditionals
+        const ifMatch = trimmed.match(/^if\s+(.+):$/);
+        if (ifMatch && !trimmed.startsWith('if it fails')) {
+          emit(`${pad}if (${translateExpr(ifMatch[1].trim())}) {`);
+          stack.push({ indent: leadingSpaces, kind: 'if', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        const elifMatch = trimmed.match(/^otherwise if\s+(.+):$/);
+        if (elifMatch) {
+          emit(`${pad}else if (${translateExpr(elifMatch[1].trim())}) {`);
+          stack.push({ indent: leadingSpaces, kind: 'elif', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        if (trimmed === 'otherwise:') {
+          emit(`${pad}else {`);
+          stack.push({ indent: leadingSpaces, kind: 'else', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        if (/^(if|otherwise if|otherwise)\b/.test(trimmed) && !trimmed.endsWith(':')) {
+          throw {
+            line: lineNo,
+            message: `Missing a colon ":" at the end of this condition.`,
+            hint: `Add ":" at the end: ${trimmed}:`
+          };
+        }
+
+        // 10. Error handling
+        if (trimmed === 'try:') {
+          emit(`${pad}try {`);
+          stack.push({ indent: leadingSpaces, kind: 'try', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        const catchMatch = trimmed.match(/^if it fails as\s+([A-Za-z_]\w*):$/);
+        if (catchMatch) {
+          currentScope().vars.add(catchMatch[1]);
+          emit(`${pad}catch (__err) { const ${catchMatch[1]} = __err.message || String(__err);`);
+          stack.push({ indent: leadingSpaces, kind: 'catch', vars: new Set([catchMatch[1]]), constants: new Set() });
+          continue;
+        }
+
+        // 11. Loops
+        const repeatMatch = trimmed.match(/^repeat\s+(.+?)\s+times:$/);
+        if (repeatMatch) {
+          emit(`${pad}for (let __i = 0; __i < (${translateExpr(repeatMatch[1].trim())}); __i++) {`);
+          stack.push({ indent: leadingSpaces, kind: 'for', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        const forEachMatch = trimmed.match(/^for each\s+([A-Za-z_]\w*)\s+in\s+(.+):$/);
+        if (forEachMatch) {
+          emit(`${pad}for (const ${forEachMatch[1]} of (${translateExpr(forEachMatch[2].trim())})) {`);
+          stack.push({ indent: leadingSpaces, kind: 'for', vars: new Set([forEachMatch[1]]), constants: new Set() });
+          continue;
+        }
+        const whileMatch = trimmed.match(/^while\s+(.+):$/);
+        if (whileMatch) {
+          emit(`${pad}while (${translateExpr(whileMatch[1].trim())}) {`);
+          stack.push({ indent: leadingSpaces, kind: 'while', vars: new Set(), constants: new Set() });
+          continue;
+        }
+        if (/^(repeat|for each|while)\b/.test(trimmed) && !trimmed.endsWith(':')) {
+          throw {
+            line: lineNo,
+            message: 'Loops in Say end with a colon ":".',
+            hint: `Add ":" at the end: ${trimmed}:`
+          };
+        }
+
+        if (trimmed === 'stop') { emit(`${pad}break;`); continue; }
+        if (trimmed === 'skip') { emit(`${pad}continue;`); continue; }
+
+        // 12. Return
+        const returnMatch = trimmed.match(/^give back\s+(.+)$/);
+        if (returnMatch) {
+          emit(`${pad}return ${translateExpr(returnMatch[1].trim())};`);
+          continue;
+        }
+
+        // 13. Fallback: expression / method call (e.g. acct.deposit(50))
+        emit(`${pad}${translateExpr(trimmed)};`);
+      }
+
+      closeBlocksTo(-1);
+
+      // Clean up `else if` / `else` / `catch` placed on the line after closing `}`
+      return jsLines
+        .join('\n')
+        .replace(/\}\n(\s*)(else if|else|catch)\b/g, '} $2');
+    }
+
+    function friendlyRuntimeError(err) {
+      const msg = err.message || String(err);
+      if (/is not defined/.test(msg)) {
+        const varName = msg.split(' ')[0];
+        return {
+          line: 'Runtime',
+          message: `The name "${varName}" doesn't exist yet.`,
+          hint: `Create it first with: set ${varName} to ... (or check for a typo in the spelling).`
+        };
+      }
+      if (/Cannot read propert/i.test(msg)) {
+        return {
+          line: 'Runtime',
+          message: 'Tried to read something inside a value that is "nothing" (empty).',
+          hint: 'Check it first with: if value is nothing:'
+        };
+      }
+      return {
+        line: 'Runtime',
+        message: msg,
+        hint: 'Double-check your variable names, quotes, and indentation on the lines you recently changed.'
+      };
+    }
+
+    function renderApiRoutes() {
+      routesCountBadge.textContent = lastRoutes.length === 1 ? '1 route' : `${lastRoutes.length} routes`;
+      if (lastRoutes.length === 0) {
+        apiRoutesList.innerHTML = 'No API routes registered in this file yet. Select <span class="text-emerald-300 font-medium">API Server Demo</span> or write <code>when GET "/path":</code>.';
+        apiResponseBox.classList.add('hidden');
+        return;
+      }
+
+      apiRoutesList.innerHTML = '<div class="flex flex-col gap-2">' + lastRoutes.map((r, idx) => {
+        const badgeColor = r.method === 'POST'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+        return `
+          <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
+            <div class="flex items-center gap-2 min-w-0 font-mono-code text-xs">
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeColor}">${escapeHtml(r.method)}</span>
+              <span class="text-slate-200 truncate">${escapeHtml(r.path)}</span>
+            </div>
+            <button type="button" data-route-idx="${idx}"
+              class="call-route-btn text-[11px] font-medium px-2.5 py-1 rounded bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border border-slate-700 transition cursor-pointer shrink-0">
+              Send
+            </button>
+          </div>
+        `;
+      }).join('') + '</div>';
+
+      apiRoutesList.querySelectorAll('.call-route-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = lastRoutes[Number(btn.dataset.routeIdx)];
+          try {
+            const res = r.handler({});
+            apiResponseBox.classList.remove('hidden');
+            apiResponseStatus.textContent = String(res.status ?? 200);
+            apiResponseMeta.textContent = `${r.method} ${r.path}`;
+            apiResponseBody.textContent = JSON.stringify(res.body, null, 2);
+          } catch (e) {
+            apiResponseBox.classList.remove('hidden');
+            apiResponseStatus.textContent = '500';
+            apiResponseMeta.textContent = `${r.method} ${r.path}`;
+            apiResponseBody.textContent = String(e.message || e);
+          }
+        });
+      });
+    }
+
+    function runSayCode() {
+      const source = codeEditor.value;
+      const prompts = extractAskPrompts(source);
+      renderAskInputs(prompts);
+
+      errorCoachBox.classList.add('hidden');
+      checksBox.classList.add('hidden');
+      consoleOutput.innerHTML = '';
+      lastRoutes = [];
+
+      const t0 = performance.now();
+      let js = '';
+
+      try {
+        js = compileSay(source);
+        lastJsCode = js;
+        compiledJsOutput.textContent = js;
+      } catch (err) {
+        statusBadge.textContent = 'Compile error';
+        statusBadge.className = 'text-[11px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 hidden sm:inline';
+        errorCoachBox.classList.remove('hidden');
+        errorLineBadge.textContent = `Line ${err.line || '?'}`;
+        errorMessageText.textContent = err.message;
+        errorHintText.textContent = err.hint || '';
+        compiledJsOutput.textContent = '// Fix the syntax error in Output tab to generate JS.';
+        outputCountBadge.textContent = '!';
+        renderApiRoutes();
+        return;
+      }
+
+      const logs = [];
+      const checks = [];
+
+      const __say = {
+        show(val) {
+          if (val === null || val === undefined) logs.push('nothing');
+          else if (val === true) logs.push('yes');
+          else if (val === false) logs.push('no');
+          else if (typeof val === 'object') logs.push(JSON.stringify(val));
+          else logs.push(String(val));
+        },
+        ask(label) {
+          return askValues[label] !== undefined ? String(askValues[label]) : '';
+        },
+        askNum(label) {
+          const raw = askValues[label];
+          const num = Number(raw);
+          return Number.isNaN(num) ? 0 : num;
+        },
+        remove(arr, item) {
+          if (!Array.isArray(arr)) return;
+          const idx = arr.indexOf(item);
+          if (idx !== -1) arr.splice(idx, 1);
+        },
+        check(label, passed, actual, expected) {
+          checks.push({ label, passed: Boolean(passed), actual, expected });
+        },
+        route(method, path, handler) {
+          lastRoutes.push({ method, path, handler });
+        }
+      };
+
+      try {
+        const runner = new Function('__say', js);
+        runner(__say);
+        const dt = (performance.now() - t0).toFixed(1);
+        runTimeLabel.textContent = `${dt} ms`;
+        statusBadge.textContent = 'Ran cleanly';
+        statusBadge.className = 'text-[11px] px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/60 hidden sm:inline';
+      } catch (err) {
+        const info = friendlyRuntimeError(err);
+        errorCoachBox.classList.remove('hidden');
+        errorLineBadge.textContent = info.line;
+        errorMessageText.textContent = info.message;
+        errorHintText.textContent = info.hint;
+        statusBadge.textContent = 'Runtime error';
+        statusBadge.className = 'text-[11px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 hidden sm:inline';
+      }
+
+      if (logs.length === 0) {
+        consoleOutput.innerHTML = '<div class="text-slate-500 italic">No output yet. Use <span class="text-emerald-300">show "Hello!"</span> to print something.</div>';
+      } else {
+        consoleOutput.innerHTML = logs.map((line, i) => `
+          <div class="flex items-start gap-2.5 leading-relaxed">
+            <span class="text-slate-600 text-[11px] select-none w-4 shrink-0 text-right">${i + 1}</span>
+            <span class="text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(line)}</span>
+          </div>
+        `).join('');
+      }
+      outputCountBadge.textContent = String(logs.length);
+
+      if (checks.length > 0) {
+        const passCount = checks.filter(c => c.passed).length;
+        checksBox.classList.remove('hidden');
+        checksSummaryBadge.textContent = `${passCount} / ${checks.length} passed`;
+        checksSummaryBadge.className = passCount === checks.length
+          ? 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+          : 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+        checksList.innerHTML = checks.map(c => `
+          <div class="flex items-center justify-between gap-2 text-xs font-mono-code px-2.5 py-1.5 rounded bg-slate-900 border ${c.passed ? 'border-emerald-800/60' : 'border-rose-800/60'}">
+            <span class="${c.passed ? 'text-emerald-300' : 'text-rose-300'} font-semibold shrink-0">${c.passed ? 'PASS' : 'FAIL'}</span>
+            <span class="text-slate-200 flex-1 truncate">${escapeHtml(c.label)}</span>
+          </div>
+        `).join('');
+      }
+
+      renderApiRoutes();
+    }
+
+    function loadPreset(key) {
+      currentPresetKey = key;
+      const p = PRESETS[key];
+      fileNameLabel.textContent = p.fileName;
+      codeEditor.value = p.code;
+      updateGutter();
+      runSayCode();
+    }
+
+    function copyJs() {
+      const text = lastJsCode || compiledJsOutput.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied compiled JS!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied compiled JS!'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    // Event bindings
+    presetSelect.addEventListener('change', (e) => loadPreset(e.target.value));
+    runBtn.addEventListener('click', runSayCode);
+    copyJsBtn.addEventListener('click', copyJs);
+    copyJsTabBtn.addEventListener('click', copyJs);
+    resetBtn.addEventListener('click', () => loadPreset(currentPresetKey));
+
+    codeEditor.addEventListener('input', updateGutter);
+    codeEditor.addEventListener('scroll', () => {
+      lineNumbers.scrollTop = codeEditor.scrollTop;
+    });
+    codeEditor.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runSayCode();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        codeEditor.value = codeEditor.value.slice(0, start) + '    ' + codeEditor.value.slice(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
+        updateGutter();
+      }
+    });
+
+    // Snippet chips
+    document.querySelectorAll('.snippet-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snippet = btn.dataset.snippet.replace(/\\n/g, '\n');
+        const pos = codeEditor.selectionStart;
+        const before = codeEditor.value.slice(0, pos);
+        const after = codeEditor.value.slice(codeEditor.selectionEnd);
+        const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
+        codeEditor.value = before + prefix + snippet + '\n' + after;
+        updateGutter();
+        runSayCode();
+      });
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('border-emerald-400', 'text-white');
+          b.classList.add('border-transparent', 'text-slate-400');
+        });
+        btn.classList.add('border-emerald-400', 'text-white');
+        btn.classList.remove('border-transparent', 'text-slate-400');
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // Boot
+    loadPreset('basics');
+  </script>
+</body>
+</html>

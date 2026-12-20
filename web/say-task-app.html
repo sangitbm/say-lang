@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Say Tasks — Full-Stack Task App Built in Say</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+          S
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base text-slate-900 truncate">Say Tasks</h1>
+            <span class="hidden sm:inline text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">pages/home.say</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav aria-label="App views" class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0">
+        <button type="button" data-view="app" class="view-btn text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer transition">
+          Live App
+        </button>
+        <button type="button" data-view="source" class="view-btn text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer transition">
+          .say Source
+        </button>
+        <button type="button" data-view="api" class="view-btn text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer transition">
+          API Log <span id="apiLogCount" class="ml-0.5 text-[10px] px-1 rounded bg-slate-200 text-slate-700">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- VIEW 1: LIVE TASK APP -->
+    <section id="view-app" class="space-y-6">
+      <!-- Intro + Stats Row -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight text-slate-900">Your Tasks</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Running the compiled behavior of <span class="font-mono-code text-xs text-emerald-700">data/task.say</span>,
+            <span class="font-mono-code text-xs text-emerald-700">api/tasks.say</span>, and
+            <span class="font-mono-code text-xs text-emerald-700">pages/home.say</span> (browser-simulated backend).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-center shadow-sm">
+            <div id="statTotal" class="text-lg font-bold text-slate-900">0</div>
+            <div class="text-[11px] text-slate-500">Total</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-center shadow-sm">
+            <div id="statActive" class="text-lg font-bold text-amber-600">0</div>
+            <div class="text-[11px] text-slate-500">Active</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-center shadow-sm">
+            <div id="statDone" class="text-lg font-bold text-emerald-600">0</div>
+            <div class="text-[11px] text-slate-500">Done</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-medium text-slate-600">Completion progress</span>
+          <span id="progressLabel" class="font-semibold text-emerald-700">0%</span>
+        </div>
+        <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Add Task Form -->
+      <form id="addTaskForm" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="taskTitleInput" type="text" placeholder="What do you need to do?" required
+            class="flex-1 px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+
+          <select id="taskPriorityInput" aria-label="Task priority"
+            class="px-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+            <option value="high">High priority</option>
+            <option value="medium" selected>Medium priority</option>
+            <option value="low">Low priority</option>
+          </select>
+
+          <input id="taskDueInput" type="date" aria-label="Due date"
+            class="px-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+
+          <button type="submit"
+            class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm cursor-pointer shrink-0">
+            Add Task
+          </button>
+        </div>
+      </form>
+
+      <!-- Filters & Search -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-filter="all" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-full bg-slate-900 text-white cursor-pointer transition">All</button>
+          <button type="button" data-filter="active" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer transition">Active</button>
+          <button type="button" data-filter="done" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer transition">Completed</button>
+          <button type="button" id="clearDoneBtn" class="text-xs font-medium px-3 py-1.5 rounded-full text-rose-600 hover:bg-rose-50 cursor-pointer transition ml-1">Clear done</button>
+        </div>
+
+        <input id="searchInput" type="search" placeholder="Filter tasks..."
+          class="w-full sm:w-56 px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+      </div>
+
+      <!-- Task List -->
+      <div id="taskList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- VIEW 2: .say SOURCE CODE -->
+    <section id="view-source" class="hidden space-y-5">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight text-slate-900">Full-Stack Say Source Code</h2>
+        <p class="text-sm text-slate-500 mt-0.5">This is the complete three-file Say project that models the Task Manager above.</p>
+      </div>
+
+      <!-- File Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" data-file="task" class="file-tab-btn text-xs font-mono-code px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-300 cursor-pointer shrink-0">data/task.say</button>
+        <button type="button" data-file="api" class="file-tab-btn text-xs font-mono-code px-3 py-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer shrink-0">api/tasks.say</button>
+        <button type="button" data-file="home" class="file-tab-btn text-xs font-mono-code px-3 py-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer shrink-0">pages/home.say</button>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 shadow-lg">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+          <span id="activeFileName" class="font-mono-code text-xs text-slate-300">data/task.say</span>
+          <button type="button" id="copySourceBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">Copy file</button>
+        </div>
+        <pre id="sourceCodeDisplay" class="p-4 text-xs sm:text-[13px] font-mono-code text-emerald-100/95 overflow-x-auto leading-relaxed"></pre>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SIMULATED API LOG -->
+    <section id="view-api" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight text-slate-900">Simulated API Activity</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Every click in Live App dispatches to the simulated <span class="font-mono-code text-xs text-emerald-700">api/tasks.say</span> endpoints.</p>
+        </div>
+        <button type="button" id="clearLogBtn" class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0">Clear log</button>
+      </div>
+
+      <div id="apiLogList" class="space-y-2 font-mono-code text-xs"></div>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <form id="editTaskForm" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Edit Task</h3>
+      <div class="space-y-3">
+        <label class="block text-xs font-medium text-slate-600">
+          Title
+          <input id="editTitleInput" type="text" required
+            class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-xs font-medium text-slate-600">
+            Priority
+            <select id="editPriorityInput"
+              class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+          <label class="block text-xs font-medium text-slate-600">
+            Due date
+            <input id="editDueInput" type="date"
+              class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+          </label>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancelEditBtn" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-slate-900 text-emerald-300 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Saved!
+  </div>
+
+  <script>
+    // 1. Canonical Say Source Code for this Task Web App
+    const SAY_FILES = {
+      task: {
+        name: 'data/task.say',
+        code: `# Shared Task blueprint — used on both backend and frontend.
+
+define blueprint Task:
+    id: number
+    title: text
+    priority: text = "medium"   # "high", "medium", or "low"
+    due: maybe text = nothing
+    done: yes or no = no
+
+    define task toggle():
+        set my.done to not my.done
+
+check Task(id: 1, title: "Learn Say").done equals no`
+      },
+      api: {
+        name: 'api/tasks.say',
+        code: `# Backend REST API — database queries are automatically parameterized.
+
+use database "sqlite://tasks.db"
+use Task from "data/task"
+
+server on port 3000:
+
+    when GET "/api/tasks":
+        set items to find all Task
+        send json items
+
+    when POST "/api/tasks" with body as data:
+        if data.title is empty:
+            send status 400 with "Task title is required"
+        set created to save Task(
+            title: data.title,
+            priority: data.priority,
+            due: data.due,
+            done: no
+        )
+        send status 201 with json created
+
+    when PUT "/api/tasks/:id" with body as data:
+        set task to find Task where id equals data.id
+        if task is nothing:
+            send status 404 with "Task not found"
+        set task.title to data.title
+        set task.priority to data.priority
+        set task.due to data.due
+        set task.done to data.done
+        save task
+        send json task
+
+    when DELETE "/api/tasks/:id":
+        delete Task where id equals id
+        send status 200 with json { deleted: yes }`
+      },
+      home: {
+        name: 'pages/home.say',
+        code: `# Reactive Frontend UI — changing a variable updates the screen automatically.
+
+page "/":
+    set tasks to load GET "/api/tasks"
+    set new_title to ""
+    set filter to "all"
+
+    heading "Your Tasks"
+
+    input "What do you need to do?" bound to new_title
+    button "Add Task":
+        when clicked:
+            if new_title is empty:
+                stop
+            set created to send POST "/api/tasks" with {
+                title: new_title,
+                priority: "medium"
+            }
+            add created to tasks
+            set new_title to ""
+
+    for each task in tasks:
+        row:
+            checkbox bound to task.done
+            text task.title
+            button "Delete":
+                when clicked:
+                    send DELETE "/api/tasks/{task.id}"
+                    remove task from tasks`
+      }
+    };
+
+    // 2. Browser-simulated Say Backend (`api/tasks.say`)
+    const STORAGE_KEY = 'say_tasks_v01';
+    const DEFAULT_TASKS = [
+      { id: 1, title: 'Review the Say v0.1 syntax specification', priority: 'high', due: '2026-12-20', done: true },
+      { id: 2, title: 'Test Tasks & Built-in Checks in the playground', priority: 'medium', due: '2026-12-21', done: false },
+      { id: 3, title: 'Design a reactive frontend UI example', priority: 'medium', due: '2026-12-23', done: false },
+      { id: 4, title: 'Plan CLI compiler target (say run main.say)', priority: 'low', due: '', done: false }
+    ];
+
+    let tasks = loadTasks();
+    let apiLogs = [];
+    let currentFilter = 'all';
+    let searchText = '';
+    let editingId = null;
+    let activeFileKey = 'task';
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return DEFAULT_TASKS.map(t => ({ ...t }));
+    }
+
+    function persistTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (_) {}
+    }
+
+    function logApi(method, path, status, payload) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      apiLogs.unshift({ method, path, status, payload, time });
+      if (apiLogs.length > 40) apiLogs.pop();
+      document.getElementById('apiLogCount').textContent = String(apiLogs.length);
+      renderApiLogs();
+    }
+
+    // Simulated API calls mirroring api/tasks.say
+    const api = {
+      list() {
+        logApi('GET', '/api/tasks', 200, { count: tasks.length });
+        return tasks;
+      },
+      create(data) {
+        const nextId = tasks.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+        const created = {
+          id: nextId,
+          title: data.title.trim(),
+          priority: data.priority || 'medium',
+          due: data.due || '',
+          done: false
+        };
+        tasks.unshift(created);
+        persistTasks();
+        logApi('POST', '/api/tasks', 201, created);
+        return created;
+      },
+      update(id, patch) {
+        const target = tasks.find(t => t.id === id);
+        if (!target) {
+          logApi('PUT', `/api/tasks/${id}`, 404, { error: 'Task not found' });
+          return null;
+        }
+        Object.assign(target, patch);
+        persistTasks();
+        logApi('PUT', `/api/tasks/${id}`, 200, target);
+        return target;
+      },
+      remove(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        persistTasks();
+        logApi('DELETE', `/api/tasks/${id}`, 200, { deleted: true });
+      },
+      clearDone() {
+        const removed = tasks.filter(t => t.done).length;
+        tasks = tasks.filter(t => !t.done);
+        persistTasks();
+        logApi('DELETE', '/api/tasks?done=yes', 200, { cleared: removed });
+      }
+    };
+
+    // DOM elements
+    const taskList = document.getElementById('taskList');
+    const statTotal = document.getElementById('statTotal');
+    const statActive = document.getElementById('statActive');
+    const statDone = document.getElementById('statDone');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressBar = document.getElementById('progressBar');
+    const addTaskForm = document.getElementById('addTaskForm');
+    const taskTitleInput = document.getElementById('taskTitleInput');
+    const taskPriorityInput = document.getElementById('taskPriorityInput');
+    const taskDueInput = document.getElementById('taskDueInput');
+    const searchInput = document.getElementById('searchInput');
+    const clearDoneBtn = document.getElementById('clearDoneBtn');
+    const editModal = document.getElementById('editModal');
+    const editTaskForm = document.getElementById('editTaskForm');
+    const editTitleInput = document.getElementById('editTitleInput');
+    const editPriorityInput = document.getElementById('editPriorityInput');
+    const editDueInput = document.getElementById('editDueInput');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const sourceCodeDisplay = document.getElementById('sourceCodeDisplay');
+    const activeFileName = document.getElementById('activeFileName');
+    const copySourceBtn = document.getElementById('copySourceBtn');
+    const apiLogList = document.getElementById('apiLogList');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 1600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function priorityBadge(p) {
+      if (p === 'high') return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">High</span>';
+      if (p === 'low') return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Low</span>';
+      return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Medium</span>';
+    }
+
+    function renderTasks() {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.done).length;
+      const active = total - done;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      statTotal.textContent = String(total);
+      statActive.textContent = String(active);
+      statDone.textContent = String(done);
+      progressLabel.textContent = `${pct}%`;
+      progressBar.style.width = `${pct}%`;
+
+      const q = searchText.trim().toLowerCase();
+      const visible = tasks.filter(t => {
+        if (currentFilter === 'active' && t.done) return false;
+        if (currentFilter === 'done' && !t.done) return false;
+        if (q && !t.title.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (visible.length === 0) {
+        taskList.innerHTML = `
+          <div class="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-sm text-slate-500">
+            No tasks match this view. Add one above to test <span class="font-mono-code text-xs text-emerald-700">POST /api/tasks</span>.
+          </div>
+        `;
+        return;
+      }
+
+      taskList.innerHTML = visible.map(t => `
+        <div class="group bg-white border border-slate-200 hover:border-emerald-300 rounded-xl px-4 py-3 flex items-center gap-3 shadow-xs transition">
+          <input type="checkbox" data-toggle-id="${t.id}" ${t.done ? 'checked' : ''}
+            aria-label="Mark ${escapeHtml(t.title)} as done"
+            class="toggle-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" />
+
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-900'} break-words">${escapeHtml(t.title)}</div>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              ${priorityBadge(t.priority)}
+              ${t.due ? `<span class="text-[11px] text-slate-500">Due ${escapeHtml(t.due)}</span>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-edit-id="${t.id}"
+              class="edit-btn text-xs px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition">
+              Edit
+            </button>
+            <button type="button" data-delete-id="${t.id}"
+              class="delete-btn text-xs px-2.5 py-1 rounded-md text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer transition">
+              Delete
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      taskList.querySelectorAll('.toggle-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const id = Number(cb.dataset.toggleId);
+          api.update(id, { done: cb.checked });
+          renderTasks();
+        });
+      });
+
+      taskList.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.editId);
+          const item = tasks.find(x => x.id === id);
+          if (!item) return;
+          editingId = id;
+          editTitleInput.value = item.title;
+          editPriorityInput.value = item.priority;
+          editDueInput.value = item.due || '';
+          editModal.classList.remove('hidden');
+        });
+      });
+
+      taskList.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.deleteId);
+          api.remove(id);
+          renderTasks();
+          showToast('Task deleted');
+        });
+      });
+    }
+
+    function renderSource() {
+      const file = SAY_FILES[activeFileKey];
+      activeFileName.textContent = file.name;
+      sourceCodeDisplay.textContent = file.code;
+    }
+
+    function renderApiLogs() {
+      if (apiLogs.length === 0) {
+        apiLogList.innerHTML = '<div class="bg-white border border-slate-200 rounded-xl p-6 text-center font-sans text-sm text-slate-500">No API calls yet.</div>';
+        return;
+      }
+      apiLogList.innerHTML = apiLogs.map(log => {
+        const badge = log.method === 'POST'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : log.method === 'DELETE'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : log.method === 'PUT'
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-sky-50 text-sky-700 border-sky-200';
+        return `
+          <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${badge}">${escapeHtml(log.method)}</span>
+              <span class="text-slate-900 font-medium truncate">${escapeHtml(log.path)}</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${log.status}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(log.time)} &bull; ${escapeHtml(JSON.stringify(log.payload))}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Event bindings
+    addTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!taskTitleInput.value.trim()) return;
+      api.create({
+        title: taskTitleInput.value,
+        priority: taskPriorityInput.value,
+        due: taskDueInput.value
+      });
+      taskTitleInput.value = '';
+      taskDueInput.value = '';
+      renderTasks();
+      showToast('Task added via POST /api/tasks');
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchText = e.target.value;
+      renderTasks();
+    });
+
+    clearDoneBtn.addEventListener('click', () => {
+      api.clearDone();
+      renderTasks();
+      showToast('Cleared completed tasks');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === currentFilter;
+          b.className = active
+            ? 'filter-btn text-xs font-medium px-3 py-1.5 rounded-full bg-slate-900 text-white cursor-pointer transition'
+            : 'filter-btn text-xs font-medium px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer transition';
+        });
+        renderTasks();
+      });
+    });
+
+    // Edit modal handlers
+    cancelEditBtn.addEventListener('click', () => {
+      editingId = null;
+      editModal.classList.add('hidden');
+    });
+    editModal.addEventListener('click', (e) => {
+      if (e.target === editModal) {
+        editingId = null;
+        editModal.classList.add('hidden');
+      }
+    });
+    editTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (editingId === null || !editTitleInput.value.trim()) return;
+      api.update(editingId, {
+        title: editTitleInput.value.trim(),
+        priority: editPriorityInput.value,
+        due: editDueInput.value
+      });
+      editingId = null;
+      editModal.classList.add('hidden');
+      renderTasks();
+      showToast('Task updated');
+    });
+
+    // View switching
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.view;
+        document.querySelectorAll('.view-btn').forEach(b => {
+          const active = b.dataset.view === target;
+          b.className = active
+            ? 'view-btn text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer transition'
+            : 'view-btn text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        });
+        ['app', 'source', 'api'].forEach(v => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', v !== target);
+        });
+      });
+    });
+
+    // Source file switching
+    document.querySelectorAll('.file-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFileKey = btn.dataset.file;
+        document.querySelectorAll('.file-tab-btn').forEach(b => {
+          const active = b.dataset.file === activeFileKey;
+          b.className = active
+            ? 'file-tab-btn text-xs font-mono-code px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-300 cursor-pointer shrink-0'
+            : 'file-tab-btn text-xs font-mono-code px-3 py-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 cursor-pointer shrink-0';
+        });
+        renderSource();
+      });
+    });
+
+    copySourceBtn.addEventListener('click', () => {
+      const text = SAY_FILES[activeFileKey].code;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied .say file!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied .say file!'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    clearLogBtn.addEventListener('click', () => {
+      apiLogs = [];
+      document.getElementById('apiLogCount').textContent = '0';
+      renderApiLogs();
+    });
+
+    // Boot
+    api.list();
+    renderTasks();
+    renderSource();
+  </script>
+</body>
+</html>

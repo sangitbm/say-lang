@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Say 0.1.0 Documentation</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    /* Crisp light docs theme with optional dark mode toggle */
+    body.dark-mode {
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    body.dark-mode .doc-surface {
+      background-color: #0f172a;
+      border-color: #1e293b;
+    }
+    body.dark-mode .doc-header {
+      background-color: rgba(15, 23, 42, 0.94);
+      border-color: #1e293b;
+    }
+    body.dark-mode .doc-text-muted {
+      color: #94a3b8;
+    }
+    body.dark-mode .doc-heading {
+      color: #f8fafc;
+    }
+    body.dark-mode .doc-card {
+      background-color: #111827;
+      border-color: #1e293b;
+    }
+    body.dark-mode .doc-note {
+      background-color: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #d1fae5;
+    }
+    body.dark-mode .doc-tip {
+      background-color: rgba(59, 130, 246, 0.09);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #dbeafe;
+    }
+    body.dark-mode .doc-table th {
+      background-color: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    body.dark-mode .doc-table td {
+      border-color: #1e293b;
+    }
+    body.dark-mode .doc-nav-item:hover {
+      background-color: #1e293b;
+    }
+    body.dark-mode .doc-nav-active {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border-left-color: #10b981;
+    }
+    body.dark-mode .doc-input {
+      background-color: #0b1120;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    .doc-code-block pre {
+      line-height: 1.6;
+    }
+    .inline-code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.875em;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.3rem;
+      background-color: #f1f5f9;
+      color: #0f766e;
+      border: 1px solid #e2e8f0;
+    }
+    body.dark-mode .inline-code {
+      background-color: #1e293b;
+      color: #5eead4;
+      border-color: #334155;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-800 antialiased">
+
+  <!-- Top Navigation Bar (Python Docs style) -->
+  <header class="doc-header sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="max-w-[1440px] mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobileMenuBtn" type="button" aria-label="Toggle documentation menu"
+          class="lg:hidden p-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-md bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-bold text-sm flex items-center justify-center shrink-0">
+            S
+          </div>
+          <span class="doc-heading font-bold text-base tracking-tight text-slate-900 truncate">Say Documentation</span>
+          <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">v0.1.0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="relative hidden sm:block">
+          <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search docs..."
+            class="doc-input w-48 md:w-64 pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+        </div>
+
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode"
+          class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer transition">
+          Dark
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <div class="max-w-[1440px] mx-auto flex min-h-[calc(100vh-3.5rem)] relative">
+
+    <!-- Sidebar Backdrop (mobile) -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-slate-950/40 z-20 lg:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar"
+      class="doc-surface fixed lg:sticky top-14 left-0 z-20 h-[calc(100vh-3.5rem)] w-72 shrink-0 border-r border-slate-200 bg-slate-50/70 overflow-y-auto px-3 py-5 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="sm:hidden mb-4">
+        <input id="mobileSearchInput" type="search" placeholder="Search docs..."
+          class="doc-input w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+      </div>
+      <nav id="sidebarNav" aria-label="Documentation sections" class="flex flex-col gap-5"></nav>
+    </aside>
+
+    <!-- Main Article Content -->
+    <main class="flex-1 min-w-0 px-5 sm:px-10 lg:px-14 py-8 max-w-4xl">
+      <!-- Breadcrumb -->
+      <div id="breadcrumb" class="doc-text-muted text-xs text-slate-500 mb-3 flex items-center gap-1.5 flex-wrap"></div>
+
+      <!-- Dynamic Section Container -->
+      <article id="docArticle" class="space-y-6"></article>
+
+      <!-- Previous / Next Navigation -->
+      <div class="mt-12 pt-6 border-t border-slate-200 flex items-center justify-between gap-4" id="pagerBar">
+        <button id="prevBtn" type="button"
+          class="doc-card text-left px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-emerald-400 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed max-w-[48%]">
+          <div class="doc-text-muted text-[11px] text-slate-500">&larr; Previous</div>
+          <div id="prevTitle" class="doc-heading text-xs sm:text-sm font-semibold text-slate-800 truncate"></div>
+        </button>
+
+        <button id="nextBtn" type="button"
+          class="doc-card text-right px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-emerald-400 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed max-w-[48%]">
+          <div class="doc-text-muted text-[11px] text-slate-500">Next &rarr;</div>
+          <div id="nextTitle" class="doc-heading text-xs sm:text-sm font-semibold text-slate-800 truncate"></div>
+        </button>
+      </div>
+
+      <footer class="doc-text-muted mt-10 pb-6 text-xs text-slate-400">
+        Say Programming Language &bull; Official v0.1.0 Documentation &bull; File extension: <span class="font-mono-code">.say</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Copy Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-slate-900 text-emerald-300 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied code!
+  </div>
+
+  <script>
+    const DOC_SECTIONS = [
+      // GROUP 1: Getting Started
+      {
+        id: 'overview',
+        group: 'Getting Started',
+        title: 'Welcome to Say',
+        summary: 'Philosophy, low-floor/high-ceiling design, and why Say exists.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Say 0.1.0 Documentation</h1>
+          <p class="doc-text-muted text-base text-slate-600 leading-relaxed">
+            <strong>Say</strong> (<span class="inline-code">.say</span>) is a structured, human-friendly full-stack programming language designed for
+            <strong>complete beginners first</strong> and <strong>experienced developers second</strong>. It replaces punctuation soup with readable words
+            while scaling smoothly from a five-line learning script to typed APIs, databases, and reactive web interfaces.
+          </p>
+
+          ${noteBox('Design Principle: Low Floor, High Ceiling', 'Beginners only need about ten plain English keywords to write real programs. Developers can opt into static types, <span class="inline-code">maybe</span> null safety, blueprints, error handling, built-in <span class="inline-code">check</span> tests, and external JS/Python packages inside the exact same syntax.')}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Your First Say Program</h2>
+          ${codeBlock('hello.say', `# Print a friendly greeting
+keep app_name to "Say"
+set name to ask "What is your name?"
+
+show "Welcome to {app_name}, {name}!"`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">How Say Runs</h2>
+          <p class="doc-text-muted text-sm text-slate-600 leading-relaxed">
+            Say compiles into clean, readable <strong>JavaScript</strong> (and HTML/CSS for UI blocks). That gives one unified language access to both
+            browsers and server runtimes (Node.js / Bun), plus direct interoperability with existing npm packages.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div class="doc-card p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-1">1. Readable</div>
+              <p class="doc-text-muted text-xs text-slate-600 leading-relaxed">Plain words and 4-space indentation make every line understandable on the first read.</p>
+            </div>
+            <div class="doc-card p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-1">2. Safe by Default</div>
+              <p class="doc-text-muted text-xs text-slate-600 leading-relaxed">Explicit <span class="inline-code">nothing</span> values, immutable <span class="inline-code">keep</span> bindings, and a plain-English Error Coach.</p>
+            </div>
+            <div class="doc-card p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-1">3. Full-Stack</div>
+              <p class="doc-text-muted text-xs text-slate-600 leading-relaxed">One syntax covers CLI scripts, REST APIs, database queries, and reactive UI pages.</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 'vs-python',
+        group: 'Getting Started',
+        title: 'Why Say vs. Python',
+        summary: 'How Say improves on Python speed, concurrency, full-stack UI, packaging, and safety.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Why Say vs. Python</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Python proved that readable code wins. <strong>Say</strong> keeps that readability while directly solving the six pain points Python developers run into every day.
+          </p>
+
+          ${tableBlock(
+            ['Weakness in Python', 'How Say Beats It'],
+            [
+              ['<strong>Slow raw speed</strong>', 'CPython interprets code slowly. Compiling Say to <strong>V8/JavaScript</strong> (and later native/WASM) gives much faster everyday execution out of the box.'],
+              ['<strong>Painful concurrency &amp; GIL</strong>', 'Multi-core CPU work is still awkward in Python. Say builds <span class="inline-code">run in parallel:</span> directly into the syntax without <span class="inline-code">async/await</span> coloring.'],
+              ['<strong>Can&rsquo;t build real frontends</strong>', 'Python forces you into HTML/JS for browser UI. Say compiles <strong>screens, APIs, and data</strong> from one unified syntax.'],
+              ['<strong>Packaging &amp; env chaos</strong>', 'No juggling <span class="inline-code">pip</span>, <span class="inline-code">venv</span>, and <span class="inline-code">conda</span>. Say ships one tool: <span class="inline-code">say run</span>, <span class="inline-code">say build</span>, <span class="inline-code">say test</span>, <span class="inline-code">say add</span>.'],
+              ['<strong><span class="inline-code">None</span> crashes &amp; loose types</strong>', 'Say uses explicit <span class="inline-code">maybe</span> types and compiler-checked <span class="inline-code">keep</span> constants to catch bugs before code runs.'],
+              ['<strong>Jargon &amp; cryptic tracebacks</strong>', 'Replaces <span class="inline-code">__init__</span>, <span class="inline-code">self</span>, and long tracebacks with <span class="inline-code">define blueprint</span>, <span class="inline-code">my.</span>, built-in <span class="inline-code">check</span> tests, and the plain-English Error Coach.']
+            ]
+          )}
+
+          ${noteBox('Ecosystem Strategy', 'Say does not throw away Python&rsquo;s 30-year ML/AI ecosystem. Using <span class="inline-code">use external "..." from python</span>, Say calls PyTorch, scikit-learn, and NumPy directly until native Say libraries mature.')}
+        `
+      },
+      {
+        id: 'project-structure',
+        group: 'Getting Started',
+        title: 'Project Structure',
+        summary: 'Single-file beginner scripts and convention-based full-stack folders.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Project Structure</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            A beginner only ever needs <strong>one single file</strong> (<span class="inline-code">main.say</span>). When a project grows into a full-stack
+            application, Say unlocks convention-based folders automatically—zero bundler or routing boilerplate required.
+          </p>
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Official Full-Stack App Layout</h2>
+          <p class="doc-text-muted text-sm text-slate-600 leading-relaxed">
+            Every folder uses literal everyday words so anyone immediately knows where code belongs—no framework jargon like <span class="inline-code">views</span> or <span class="inline-code">urls</span> required.
+          </p>
+          ${codeBlock('Directory Layout', `my-app/
+├── setup.say          # App name, port, database, and packages
+├── main.say           # Start here (all a beginner needs)
+├── data/              # What your app saves (Task, User blueprints)
+│   └── user.say
+├── server/            # Backend actions & API routes
+│   └── users.say
+├── screens/           # What users see and click (filename = URL route)
+│   ├── home.say       # -> /
+│   └── users.say      # -> /users
+├── ai/                # Optional: prompts, ML pipelines, trained models
+│   └── assistant.say
+└── tests/             # Automatic check test files
+    └── user_test.say`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Language Engine Layout</h2>
+          ${codeBlock('Compiler Architecture', `compiler/
+├── lexer              # Turns source text into tokens
+├── parser             # Builds an abstract syntax tree (AST)
+├── checker            # Optional types, safety, and constant checks
+├── generator          # Compiles AST to JavaScript, HTML, and server code
+├── error_coach        # Plain-English diagnostics and fix suggestions
+└── stdlib/            # Built-in math, text, list, web, files, database`)}
+        `
+      },
+
+      // GROUP 2: The Say Tutorial
+      {
+        id: 'values-variables',
+        group: 'The Say Tutorial',
+        title: 'Values, Variables & Constants',
+        summary: 'Numbers, text interpolation, yes/no booleans, nothing, set vs keep.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Values, Variables &amp; Constants</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Say uses indentation (<strong>4 spaces</strong>) to group blocks, <span class="inline-code">#</span> for comments, and zero semicolons.
+          </p>
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Core Data Types</h2>
+          ${tableBlock(
+            ['Type', 'Example', 'Notes'],
+            [
+              ['<span class="inline-code">number</span>', '<span class="inline-code">10</span>, <span class="inline-code">19.50</span>', 'Integers and decimals share one type.'],
+              ['<span class="inline-code">text</span>', '<span class="inline-code">"Hi, {name}!"</span>', 'Supports automatic <span class="inline-code">{variable}</span> interpolation.'],
+              ['<span class="inline-code">yes / no</span>', '<span class="inline-code">yes</span>, <span class="inline-code">no</span>', 'Readable booleans instead of true/false.'],
+              ['<span class="inline-code">nothing</span>', '<span class="inline-code">nothing</span>', 'Explicit empty value (replaces null/undefined).'],
+              ['<span class="inline-code">list</span>', '<span class="inline-code">["red", "blue"]</span>', 'Ordered sequence of items.'],
+              ['<span class="inline-code">map</span>', '<span class="inline-code">{ name: "Asha" }</span>', 'Key-value records accessed with dot notation.']
+            ]
+          )}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Using <span class="inline-code">set</span> and <span class="inline-code">keep</span></h2>
+          <p class="doc-text-muted text-sm text-slate-600 leading-relaxed">
+            Use <span class="inline-code">set</span> for values that can change later and <span class="inline-code">keep</span> for constants that are locked forever.
+            Reassigning a <span class="inline-code">keep</span> variable triggers an immediate Error Coach message.
+          </p>
+          ${codeBlock('variables.say', `set score to 0
+set score to score + 10     # updating an existing variable
+
+keep max_lives to 3         # cannot be changed later
+keep greeting to "Welcome!"
+
+# This would be blocked by the Error Coach:
+# set max_lives to 5`)}
+        `
+      },
+      {
+        id: 'io-operators',
+        group: 'The Say Tutorial',
+        title: 'Input, Output & Operators',
+        summary: 'show, ask, ask number, math, comparisons, and plain-English logic.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Input, Output &amp; Operators</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Arithmetic uses familiar symbols (<span class="inline-code">+</span>, <span class="inline-code">-</span>, <span class="inline-code">*</span>, <span class="inline-code">/</span>, and <span class="inline-code">mod</span>), while comparisons and logic use clear words so beginners never confuse <span class="inline-code">=</span> with <span class="inline-code">==</span>.
+          </p>
+
+          ${codeBlock('io_demo.say', `set name to ask "What is your name?"
+set age to ask number "How old are you?"
+
+show "Hello, {name}!"
+set remainder to 10 mod 3
+show "10 divided by 3 leaves remainder {remainder}."`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Comparison &amp; Logic Operators</h2>
+          ${tableBlock(
+            ['Category', 'Say Keywords', 'Example'],
+            [
+              ['Equality', '<span class="inline-code">equals</span>, <span class="inline-code">is not</span>', '<span class="inline-code">role equals "admin"</span>'],
+              ['Ordering', '<span class="inline-code">is greater than</span>, <span class="inline-code">is less than</span>, <span class="inline-code">is at least</span>, <span class="inline-code">is at most</span>', '<span class="inline-code">age is at least 18</span>'],
+              ['Safety Checks', '<span class="inline-code">is nothing</span>, <span class="inline-code">is empty</span>', '<span class="inline-code">items is empty</span>'],
+              ['Membership', '<span class="inline-code">in</span>, <span class="inline-code">contains</span>', '<span class="inline-code">"a" in letters</span>'],
+              ['Logic', '<span class="inline-code">and</span>, <span class="inline-code">or</span>, <span class="inline-code">not</span>', '<span class="inline-code">ready and not locked</span>']
+            ]
+          )}
+        `
+      },
+      {
+        id: 'collections',
+        group: 'The Say Tutorial',
+        title: 'Lists & Maps',
+        summary: 'Creating, adding, removing, inspecting lists and structured maps.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Lists &amp; Maps</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Lists store ordered collections. Maps store named fields. Built-in helper phrases (<span class="inline-code">first of</span>, <span class="inline-code">last of</span>, <span class="inline-code">length of</span>) keep common reads crystal clear.
+          </p>
+
+          ${codeBlock('collections.say', `# Lists
+set colors to ["red", "green", "blue"]
+add "yellow" to colors
+remove "green" from colors
+
+show first of colors         # "red"
+show last of colors          # "yellow"
+show length of colors        # 3
+show colors[0]               # direct index access
+
+# Maps
+set user to {
+    name: "Asha",
+    age: 22
+}
+show user.name               # "Asha"
+set user.city to "Lalitpur"  # add or update a field`)}
+        `
+      },
+      {
+        id: 'control-flow',
+        group: 'The Say Tutorial',
+        title: 'Decisions & Loops',
+        summary: 'if, otherwise if, otherwise, repeat N times, for each, while, stop, skip.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Decisions &amp; Loops</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Every conditional and loop header ends with a colon (<span class="inline-code">:</span>), followed by an indented 4-space block.
+          </p>
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Conditionals</h2>
+          ${codeBlock('decisions.say', `if age is at least 18:
+    show "Adult"
+otherwise if age is at least 13:
+    show "Teen"
+otherwise:
+    show "Child"`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Loops</h2>
+          ${codeBlock('loops.say', `repeat 3 times:
+    show "Knock!"
+
+for each color in colors:
+    if color equals "red":
+        skip                 # jump to next item
+    if color equals "blue":
+        stop                 # exit loop early
+    show color
+
+while score is less than 100:
+    set score to score + 25`)}
+        `
+      },
+
+      // GROUP 3: Developer Guide
+      {
+        id: 'tasks-types',
+        group: 'Developer Guide',
+        title: 'Tasks & Optional Types',
+        summary: 'Reusable functions with define task, give back, defaults, and maybe types.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Tasks &amp; Optional Types</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Functions in Say are called <strong>tasks</strong>. Beginners can omit types completely; developers can add explicit parameter and return annotations (including <span class="inline-code">maybe</span> for values that might return <span class="inline-code">nothing</span>).
+          </p>
+
+          ${codeBlock('tasks.say', `# Untyped beginner style with default parameter
+define task greet(name, role = "guest"):
+    give back "Welcome, {name} ({role})"
+
+# Typed developer style with safe nullability
+define task divide(a: number, b: number) -> maybe number:
+    if b equals 0:
+        give back nothing
+    give back a / b
+
+show greet("Rohan")
+show divide(10, 2)`)}
+
+          ${tipBox('Why maybe Types Matter', 'Using <span class="inline-code">maybe number</span> tells both humans and the compiler that a task can legitimately return <span class="inline-code">nothing</span>—eliminating surprise null-pointer crashes.')}
+        `
+      },
+      {
+        id: 'blueprints-errors',
+        group: 'Developer Guide',
+        title: 'Blueprints & Error Handling',
+        summary: 'Structured models using define blueprint, my fields, and try / if it fails as.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Blueprints &amp; Error Handling</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            A <strong>blueprint</strong> bundles fields and behavior into a single reusable structure (compiling cleanly to JavaScript classes). Inside a blueprint task, use <span class="inline-code">my.</span> to refer to the current instance.
+          </p>
+
+          ${codeBlock('bank_account.say', `define blueprint BankAccount:
+    owner: text
+    balance: number = 0
+
+    define task deposit(amount: number):
+        set my.balance to my.balance + amount
+
+    define task withdraw(amount: number):
+        if amount is greater than my.balance:
+            give back no
+        set my.balance to my.balance - amount
+        give back yes`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Readable Error Handling</h2>
+          ${codeBlock('errors.say', `try:
+    set data to read file "notes.txt"
+    show data
+if it fails as reason:
+    show "Could not open file: {reason}"`)}
+        `
+      },
+      {
+        id: 'testing-modules',
+        group: 'Developer Guide',
+        title: 'Testing & Modules',
+        summary: 'Built-in check assertions, local modules, and external npm/Python interop.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Testing &amp; Modules</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Testing is built right into the language with the <span class="inline-code">check</span> keyword—no separate test framework setup required.
+          </p>
+
+          ${codeBlock('tests.say', `check add(2, 3) equals 5
+check divide(10, 0) is nothing
+check greet("Maya") equals "Welcome, Maya (guest)"`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Modules &amp; Ecosystem Bridge</h2>
+          <p class="doc-text-muted text-sm text-slate-600 leading-relaxed">
+            Import built-in modules or local files with <span class="inline-code">use</span>. When you need any third-party package from npm or Python, use <span class="inline-code">use external</span> so Say can do everything existing languages do.
+          </p>
+          ${codeBlock('imports.say', `use "math_tools"
+use fetch from "web"
+
+# Direct bridge to existing ecosystems
+use external "stripe" as stripe
+use external "bcrypt" as password_tool`)}
+        `
+      },
+
+      // GROUP 4: Full-Stack Guide
+      {
+        id: 'backend-api',
+        group: 'Full-Stack Guide',
+        title: 'Backend APIs & Database',
+        summary: 'Defining server routes with when GET/POST and safe database queries.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Backend APIs &amp; Database</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Say treats HTTP endpoints and database operations as first-class syntax. Database helpers automatically generate parameterized queries to prevent SQL injection by default.
+          </p>
+
+          ${codeBlock('server/users.say', `use database "sqlite://app.db"
+
+server on port 3000:
+
+    when GET "/api/users":
+        set people to find all User
+        send json people
+
+    when POST "/api/users" with body as data:
+        if data.name is empty:
+            send status 400 with "Name is required"
+        set saved to save User(name: data.name, email: data.email)
+        send status 201 with json saved`)}
+        `
+      },
+      {
+        id: 'frontend-ui',
+        group: 'Full-Stack Guide',
+        title: 'Reactive Frontend UI',
+        summary: 'Building browser pages with page, heading, input bound to, and button events.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Reactive Frontend UI</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Files inside <span class="inline-code">screens/</span> compile into reactive browser UI. Updating a variable with <span class="inline-code">set</span> automatically updates the screen—no <span class="inline-code">useState</span>, <span class="inline-code">useEffect</span>, or manual DOM manipulation required.
+          </p>
+
+          ${codeBlock('screens/users.say', `page "/users":
+    set name to ""
+    set users to load GET "/api/users"
+
+    heading "Team Directory"
+
+    input "Enter name" bound to name
+    button "Add Person":
+        when clicked:
+            set created to send POST "/api/users" with { name: name }
+            add created to users
+            set name to ""
+
+    for each person in users:
+        row:
+            text person.name`)}
+        `
+      },
+
+      {
+        id: 'ml-and-ai',
+        group: 'Full-Stack Guide',
+        title: 'ML & AI Guide',
+        summary: 'Training models, loading CSVs, calling LLMs, and bridging PyTorch/scikit-learn.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">ML &amp; AI Guide</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Just like Python wraps fast C++/CUDA libraries behind friendly syntax, <strong>Say</strong> pairs plain-English <span class="inline-code">data</span>, <span class="inline-code">ml</span>, and <span class="inline-code">ai</span> modules with a direct bridge to PyTorch, scikit-learn, and ONNX backends.
+          </p>
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Machine Learning in Plain Words</h2>
+          ${codeBlock('ai/predict_price.say', `use data
+use ml
+
+set table to load csv "data/houses.csv"
+set model to train ml "predict_price" on table using columns ["size", "rooms"]
+set guess to model.predict({ size: 1400, rooms: 3 })
+
+show "Estimated price: {guess}"
+show "Accuracy: {model.accuracy}%"`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Built-in AI &amp; LLM Calls</h2>
+          ${codeBlock('ai/assistant.say', `use ai
+
+set summary to ask ai "Summarize this note in 2 bullet points" with text note
+show summary`)}
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Direct Python / GPU Bridge</h2>
+          <p class="doc-text-muted text-sm text-slate-600 leading-relaxed">
+            For custom neural networks or heavy GPU training, import battle-tested Python libraries right inside Say:
+          </p>
+          ${codeBlock('ai/deep_learning.say', `use external "torch" from python as torch
+use external "sklearn" from python as sklearn`)}
+
+          ${tipBox('One Language Across UI + AI', 'Keep prompts, model pipelines, and trained files inside the optional <span class="inline-code">ai/</span> folder, call them from <span class="inline-code">server/</span>, and show live predictions inside <span class="inline-code">screens/</span>—all in Say.')}
+        `
+      },
+
+      // GROUP 5: Reference
+      {
+        id: 'keyword-reference',
+        group: 'Language Reference',
+        title: 'Keyword Reference',
+        summary: 'Complete v0.1 keyword table, purposes, and compiled JS equivalents.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Keyword Reference (v0.1)</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Every reserved keyword in Say v0.1, organized by category.
+          </p>
+
+          ${tableBlock(
+            ['Category', 'Keywords', 'Purpose / JS Target'],
+            [
+              ['Bindings', '<span class="inline-code">set</span>, <span class="inline-code">keep</span>, <span class="inline-code">to</span>', 'Mutable (<span class="inline-code">let</span>) and constant (<span class="inline-code">const</span>) variables.'],
+              ['Literals', '<span class="inline-code">yes</span>, <span class="inline-code">no</span>, <span class="inline-code">nothing</span>', '<span class="inline-code">true</span>, <span class="inline-code">false</span>, <span class="inline-code">null</span>.'],
+              ['I/O', '<span class="inline-code">show</span>, <span class="inline-code">ask</span>, <span class="inline-code">ask number</span>', 'Console output and interactive input.'],
+              ['Conditions', '<span class="inline-code">if</span>, <span class="inline-code">otherwise if</span>, <span class="inline-code">otherwise</span>', '<span class="inline-code">if</span> / <span class="inline-code">else if</span> / <span class="inline-code">else</span>.'],
+              ['Loops', '<span class="inline-code">repeat</span>, <span class="inline-code">for each</span>, <span class="inline-code">while</span>, <span class="inline-code">stop</span>, <span class="inline-code">skip</span>', 'Looping with <span class="inline-code">break</span> and <span class="inline-code">continue</span>.'],
+              ['Functions', '<span class="inline-code">define task</span>, <span class="inline-code">give back</span>', 'Declares functions and returns values.'],
+              ['Data Structures', '<span class="inline-code">define blueprint</span>, <span class="inline-code">my</span>, <span class="inline-code">add</span>, <span class="inline-code">remove</span>', 'Classes, <span class="inline-code">this</span>, and list helpers.'],
+              ['Safety &amp; Tests', '<span class="inline-code">try</span>, <span class="inline-code">if it fails as</span>, <span class="inline-code">check</span>, <span class="inline-code">maybe</span>', 'Error handling, assertions, and null safety.'],
+              ['Full-Stack', '<span class="inline-code">use</span>, <span class="inline-code">server</span>, <span class="inline-code">when GET/POST</span>, <span class="inline-code">send</span>, <span class="inline-code">page</span>', 'Modules, HTTP routes, and reactive UI.'],
+              ['Concurrency', '<span class="inline-code">run in parallel</span>', 'Structured parallel execution without async coloring.']
+            ]
+          )}
+        `
+      },
+      {
+        id: 'roadmap',
+        group: 'Language Reference',
+        title: 'Error Coach & Roadmap',
+        summary: 'How Say reports errors and the staged plan from v0.1 to v1.0.',
+        html: () => `
+          <h1 class="doc-heading text-3xl font-bold tracking-tight text-slate-900">Error Coach &amp; Roadmap</h1>
+          <p class="doc-text-muted text-sm sm:text-base text-slate-600 leading-relaxed">
+            Instead of printing cryptic stack traces, Say treats human-readable diagnostics as a core feature. Every error message includes:
+          </p>
+          <ul class="list-disc pl-6 space-y-1.5 text-sm doc-text-muted text-slate-600">
+            <li><strong>Location:</strong> the exact line number where the issue occurred.</li>
+            <li><strong>Plain-English explanation:</strong> what went wrong without compiler jargon.</li>
+            <li><strong>Actionable fix hint:</strong> the exact wording to change it to.</li>
+          </ul>
+
+          <div class="doc-card rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-sm">
+            <div class="font-semibold text-rose-800 mb-1">Example Error Coach Output (Line 4)</div>
+            <p class="text-rose-900">You tried to change <span class="inline-code">max_lives</span>, but it was locked with <span class="inline-code">keep</span>.</p>
+            <p class="text-rose-700 text-xs mt-1.5">Hint: If <span class="inline-code">max_lives</span> should change later, use <span class="inline-code">set max_lives to ...</span> instead of <span class="inline-code">keep</span>.</p>
+          </div>
+
+          <h2 class="doc-heading text-xl font-semibold text-slate-900 pt-2">Release Roadmap</h2>
+          ${tableBlock(
+            ['Stage', 'Scope', 'Status'],
+            [
+              ['<strong>v0.1</strong>', 'Core syntax, JS transpiler, <span class="inline-code">check</span> tests, Error Coach, browser playground', 'Built'],
+              ['<strong>v0.2</strong>', 'CLI compiler (<span class="inline-code">say run file.say</span>) &amp; real Node.js HTTP server target', 'Planned'],
+              ['<strong>v0.3</strong>', 'Reactive frontend UI compiler (<span class="inline-code">page</span>, <span class="inline-code">input</span>, <span class="inline-code">button</span>)', 'Planned'],
+              ['<strong>v1.0</strong>', 'Database layer, static type checker, VS Code extension, npm/Python bridge', 'Planned']
+            ]
+          )}
+        `
+      }
+    ];
+
+    function codeBlock(title, code) {
+      const escaped = escapeHtml(code);
+      const encoded = encodeURIComponent(code);
+      return `
+        <div class="doc-code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950 text-slate-100 shadow-sm">
+          <div class="flex items-center justify-between px-3.5 py-2 bg-slate-900 border-b border-slate-800 text-[11px]">
+            <span class="font-mono-code text-slate-400">${escapeHtml(title)}</span>
+            <button type="button" data-copy="${encoded}" class="copy-code-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition">Copy</button>
+          </div>
+          <pre class="p-4 text-xs sm:text-[13px] font-mono-code overflow-x-auto text-emerald-100/95"><code>${escaped}</code></pre>
+        </div>
+      `;
+    }
+
+    function noteBox(title, body) {
+      return `
+        <div class="doc-note rounded-r-lg border-l-4 border-emerald-500 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950">
+          <div class="font-semibold text-xs uppercase tracking-wider text-emerald-700 mb-1">${title}</div>
+          <div class="leading-relaxed">${body}</div>
+        </div>
+      `;
+    }
+
+    function tipBox(title, body) {
+      return `
+        <div class="doc-tip rounded-r-lg border-l-4 border-blue-500 bg-blue-50/70 px-4 py-3 text-sm text-blue-950">
+          <div class="font-semibold text-xs uppercase tracking-wider text-blue-700 mb-1">${title}</div>
+          <div class="leading-relaxed">${body}</div>
+        </div>
+      `;
+    }
+
+    function tableBlock(headers, rows) {
+      const ths = headers.map(h => `<th class="text-left text-xs font-semibold px-3.5 py-2.5 border-b border-slate-200 bg-slate-50 text-slate-700">${h}</th>`).join('');
+      const trs = rows.map(r => `<tr>${r.map(cell => `<td class="text-xs sm:text-sm px-3.5 py-2.5 border-b border-slate-200 align-top">${cell}</td>`).join('')}</tr>`).join('');
+      return `
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="doc-table w-full border-collapse">${`<thead><tr>${ths}</tr></thead><tbody>${trs}</tbody>`}</table>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // State
+    let activeId = DOC_SECTIONS[0].id;
+    let searchQuery = '';
+
+    const sidebarNav = document.getElementById('sidebarNav');
+    const docArticle = document.getElementById('docArticle');
+    const breadcrumb = document.getElementById('breadcrumb');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevTitle = document.getElementById('prevTitle');
+    const nextTitle = document.getElementById('nextTitle');
+    const searchInput = document.getElementById('searchInput');
+    const mobileSearchInput = document.getElementById('mobileSearchInput');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 1600);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied code!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied code!'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function renderSidebar() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? DOC_SECTIONS.filter(s => s.title.toLowerCase().includes(q) || s.summary.toLowerCase().includes(q) || s.group.toLowerCase().includes(q))
+        : DOC_SECTIONS;
+
+      const groups = [];
+      filtered.forEach(item => {
+        let g = groups.find(x => x.name === item.group);
+        if (!g) {
+          g = { name: item.group, items: [] };
+          groups.push(g);
+        }
+        g.items.push(item);
+      });
+
+      if (groups.length === 0) {
+        sidebarNav.innerHTML = `<div class="text-xs text-slate-500 px-2 py-4">No sections match "${escapeHtml(searchQuery)}".</div>`;
+        return;
+      }
+
+      sidebarNav.innerHTML = groups.map(g => `
+        <div>
+          <div class="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">${escapeHtml(g.name)}</div>
+          <div class="flex flex-col gap-0.5">
+            ${g.items.map(item => {
+              const isActive = item.id === activeId;
+              return `
+                <button type="button" data-section-id="${item.id}"
+                  class="doc-nav-item text-left px-2.5 py-1.5 text-xs sm:text-[13px] rounded-r-md border-l-2 transition cursor-pointer ${
+                    isActive
+                      ? 'doc-nav-active border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold'
+                      : 'border-transparent text-slate-600 hover:bg-slate-200/60'
+                  }">
+                  ${escapeHtml(item.title)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      sidebarNav.querySelectorAll('[data-section-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectSection(btn.dataset.sectionId);
+          closeMobileMenu();
+        });
+      });
+    }
+
+    function renderArticle() {
+      const idx = DOC_SECTIONS.findIndex(s => s.id === activeId);
+      const sec = DOC_SECTIONS[idx] || DOC_SECTIONS[0];
+
+      breadcrumb.innerHTML = `
+        <span>Say 0.1.0</span>
+        <span>&rsaquo;</span>
+        <span>${escapeHtml(sec.group)}</span>
+        <span>&rsaquo;</span>
+        <span class="font-medium text-emerald-700">${escapeHtml(sec.title)}</span>
+      `;
+
+      docArticle.innerHTML = sec.html();
+
+      // Bind copy buttons inside the article
+      docArticle.querySelectorAll('.copy-code-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          copyText(decodeURIComponent(btn.dataset.copy));
+        });
+      });
+
+      // Update pager
+      const prev = DOC_SECTIONS[idx - 1];
+      const next = DOC_SECTIONS[idx + 1];
+
+      prevBtn.disabled = !prev;
+      prevTitle.textContent = prev ? prev.title : 'Start';
+      prevBtn.onclick = prev ? () => selectSection(prev.id) : null;
+
+      nextBtn.disabled = !next;
+      nextTitle.textContent = next ? next.title : 'End';
+      nextBtn.onclick = next ? () => selectSection(next.id) : null;
+    }
+
+    function selectSection(id) {
+      activeId = id;
+      renderSidebar();
+      renderArticle();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      if (searchInput.value !== val) searchInput.value = val;
+      if (mobileSearchInput.value !== val) mobileSearchInput.value = val;
+      renderSidebar();
+    }
+
+    function closeMobileMenu() {
+      sidebar.classList.add('-translate-x-full');
+      sidebarBackdrop.classList.add('hidden');
+    }
+
+    mobileMenuBtn.addEventListener('click', () => {
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop.classList.remove('hidden');
+      } else {
+        closeMobileMenu();
+      }
+    });
+    sidebarBackdrop.addEventListener('click', closeMobileMenu);
+
+    searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+    mobileSearchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+
+    themeToggleBtn.addEventListener('click', () => {
+      const dark = document.body.classList.toggle('dark-mode');
+      themeToggleBtn.textContent = dark ? 'Light' : 'Dark';
+    });
+
+    // Initial render
+    renderSidebar();
+    renderArticle();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+define task add(a: number, b: number) -> number:
+    give back a + b
+
+define task divide(a: number, b: number) -> maybe number:
+    if b equals 0:
+        give back nothing
+    give back a / b
+
+show "2 + 3 = {add(2, 3)}"
+check add(2, 3) equals 5
+check divide(10, 2) equals 5
+check divide(10, 0) is nothing

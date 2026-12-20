@@ -1,0 +1,23 @@
+# Standalone Say v0.1 — runs natively with zero Node.js or Python!
+
+keep app_name to "Say"
+set languages to ["Python", "JavaScript", "Say"]
+add "C" to languages
+
+show "Welcome to {app_name} (native engine)!"
+show "First language: {first of languages}"
+show "Total tracked: {length of languages}"
+
+repeat 2 times:
+    show "Running natively with zero dependencies."
+
+for each lang in languages:
+    if lang equals "Say":
+        show "-> {lang} (active!)"
+    otherwise:
+        show "   {lang}"
+
+set age to 21
+check age is at least 18 equals yes
+check length of languages equals 4
+check nothing is nothing
