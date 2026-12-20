@@ -28,4 +28,4 @@ jobs:
           path: |
             engine/say
             engine/say.exe
-run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm -lws2_32
+            run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm -lws2_32
