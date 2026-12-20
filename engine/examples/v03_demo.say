@@ -1,0 +1,23 @@
+# Say 0.3.0 Demo — Clear '=' syntax + 'to' compatibility + remove
+
+keep app_name = "Say"
+set version = "0.3.0"
+show "Welcome to {app_name} {version}!"
+
+# 'to' still works for existing scripts
+set greeting to "Easy for everyone"
+show greeting
+
+# List add and remove
+set items = ["apple", "banana", "cherry"]
+add "date" to items
+remove "banana" from items
+show "Items ({length of items}): {items}"
+
+define task add_numbers(a, b):
+    give back a + b
+
+check add_numbers(2, 3) equals 5
+check length of items equals 3
+check first of items equals "apple"
+check last of items equals "date"

@@ -221,7 +221,7 @@ static void set_var_in_frame(int frame_idx, const char *name, Value val, bool is
             if (f->vars[i].is_const) {
                 char msg[160], hint[160];
                 snprintf(msg, sizeof(msg), "You tried to change \"%s\", but it was locked with \"keep\".", name);
-                snprintf(hint, sizeof(hint), "Use \"set %s to ...\" instead of \"keep\".", name);
+                snprintf(hint, sizeof(hint), "Use \"set %s = ...\" instead of \"keep\".", name);
                 error_coach(line_no, msg, hint);
                 return;
             }
@@ -627,7 +627,7 @@ static Value eval_expr(const char *raw, int line_no) {
 
     char msg[160], hint[160];
     snprintf(msg, sizeof(msg), "Unknown name or expression: \"%s\".", s);
-    snprintf(hint, sizeof(hint), "Create it first with: set %s to ...", s);
+    snprintf(hint, sizeof(hint), "Create it first with: set %s = ...", s);
     error_coach(line_no, msg, hint);
     return make_nothing();
 }
@@ -685,6 +685,32 @@ static void register_task(char *header, int body_start, int body_end, int line_n
     }
 }
 
+static bool split_assign(char *body, char **out_name, char **out_val) {
+    char in_str = 0;
+    for (char *p = body; *p; p++) {
+        if (*p == '"' || *p == '\'') {
+            if (!in_str) in_str = *p;
+            else if (in_str == *p) in_str = 0;
+        } else if (!in_str) {
+            if (*p == '=') {
+                *p = '\0';
+                *out_name = trim(body);
+                *out_val = trim(p + 1);
+                return (*out_name)[0] && (*out_val)[0];
+            }
+            if (strncmp(p, " to ", 4) == 0) {
+                *p = '\0';
+                *out_name = trim(body);
+                *out_val = trim(p + 4);
+                return (*out_name)[0] && (*out_val)[0];
+            }
+        }
+    }
+    return false;
+}
+
+static bool load_file(const char *path);
+
 static void exec_block(int start, int end) {
     int i = start;
     while (i < end && !g_had_error && !g_break && !g_continue && !g_returning) {
@@ -717,18 +743,22 @@ static void exec_block(int start, int end) {
         }
 
         if (strncmp(s, "keep ", 5) == 0) {
-            char *to = strstr(s + 5, " to ");
-            if (!to) { error_coach(line_no, "Missing \"to\" in keep statement.", "Write: keep name to value"); return; }
-            *to = '\0';
-            set_var(trim(s + 5), eval_expr(to + 4, line_no), true, line_no);
+            char *vname = NULL, *vexpr = NULL;
+            if (!split_assign(s + 5, &vname, &vexpr)) {
+                error_coach(line_no, "Missing \"=\" in keep statement.", "Write: keep name = value");
+                return;
+            }
+            set_var(vname, eval_expr(vexpr, line_no), true, line_no);
             i++; continue;
         }
 
         if (strncmp(s, "set ", 4) == 0) {
-            char *to = strstr(s + 4, " to ");
-            if (!to) { error_coach(line_no, "Missing \"to\" in set statement.", "Write: set name to value"); return; }
-            *to = '\0';
-            set_var(trim(s + 4), eval_expr(to + 4, line_no), false, line_no);
+            char *vname = NULL, *vexpr = NULL;
+            if (!split_assign(s + 4, &vname, &vexpr)) {
+                error_coach(line_no, "Missing \"=\" in set statement.", "Write: set name = value");
+                return;
+            }
+            set_var(vname, eval_expr(vexpr, line_no), false, line_no);
             i++; continue;
         }
 
@@ -751,6 +781,35 @@ static void exec_block(int start, int end) {
                 return;
             }
             list_push(&list_var->val, item);
+            i++; continue;
+        }
+
+        if (strncmp(s, "remove ", 7) == 0) {
+            char *from = strstr(s + 7, " from ");
+            if (!from) { error_coach(line_no, "Missing \"from\" in remove statement.", "Write: remove item from list_name"); return; }
+            *from = '\0';
+            Value target = eval_expr(s + 7, line_no);
+            Var *list_var = find_var(trim(from + 6));
+            if (!list_var || list_var->val.type != VAL_LIST) {
+                error_coach(line_no, "Target of \"remove\" must be a list.", "Create a list first with: set items = []");
+                return;
+            }
+            int found = -1;
+            for (int k = 0; k < list_var->val.list.count; k++) {
+                if (values_equal(&list_var->val.list.items[k], &target)) { found = k; break; }
+            }
+            if (found >= 0) {
+                for (int k = found; k < list_var->val.list.count - 1; k++) {
+                    list_var->val.list.items[k] = list_var->val.list.items[k + 1];
+                }
+                list_var->val.list.count--;
+            }
+            i++; continue;
+        }
+
+        if (strcmp(s, "clear") == 0) {
+            printf("\033[2J\033[H");
+            fflush(stdout);
             i++; continue;
         }
 
@@ -894,7 +953,7 @@ static bool load_file(const char *path) {
 }
 
 static void run_repl(void) {
-    printf("Say 0.2.0 Interactive REPL (type \"exit\" to quit)\n");
+    printf("Say 0.3.0 Interactive REPL (type \"exit\" to quit, \"clear\" to clear, or \"run file.say\")\n");
     char buf[MAX_LINE_LEN];
     while (1) {
         printf("say> ");
@@ -902,8 +961,24 @@ static void run_repl(void) {
         if (!fgets(buf, sizeof(buf), stdin)) break;
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
-        if (strcmp(trim(buf), "exit") == 0 || strcmp(trim(buf), "quit") == 0) break;
-        if (!trim(buf)[0]) continue;
+        char *cmd = trim(buf);
+        if (strcmp(cmd, "exit") == 0 || strcmp(cmd, "quit") == 0) break;
+        if (!cmd[0]) continue;
+        if (strncmp(cmd, "run ", 4) == 0) {
+            char *fname = trim(cmd + 4);
+            if (fname[0] == '"') {
+                size_t fl = strlen(fname);
+                if (fl >= 2 && fname[fl - 1] == '"') { fname[fl - 1] = '\0'; fname++; }
+            }
+            int prev_count = g_line_count;
+            g_had_error = false;
+            if (!load_file(fname)) {
+                fprintf(stderr, "Say Error Coach: Could not open \"%s\".\n", fname);
+                continue;
+            }
+            exec_block(prev_count, g_line_count);
+            continue;
+        }
 
         g_had_error = false;
         g_lines[g_line_count] = (char *)malloc(len + 1);
@@ -919,7 +994,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("Say 0.2.0 (native C99 engine)\n");
+        printf("Say 0.3.0 (native C99 engine)\n");
         return 0;
     }
 
