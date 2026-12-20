@@ -1,9 +1,9 @@
 [Setup]
 AppName=Say Programming Language
-AppVersion=0.1.0
+AppVersion=0.2.0
 DefaultDirName={autopf}\Say
 DefaultGroupName=Say
-OutputBaseFilename=SaySetup-0.1.0
+OutputBaseFilename=SaySetup-0.2.0
 Compression=lzma
 SolidCompression=yes
 ChangesEnvironment=yes
@@ -11,7 +11,6 @@ ChangesEnvironment=yes
 [Files]
 Source: "say.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "examples\*"; DestDir: "{app}\examples"; Flags: recursesubdirs
-Source: "..\README.md"; DestDir: "{app}"
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; \

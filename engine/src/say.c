@@ -1,16 +1,14 @@
 /*
- * Say v0.1 — Standalone Native Interpreter (C99, zero external dependencies)
- * Just like CPython runs .py files natively, this compiles into a single
- * `say` / `say.exe` binary with no Node.js or Python required.
- *
- * Build:
- *   Linux/macOS: gcc -O2 -std=c99 -Wall -o say src/say.c
- *   Windows:     gcc -O2 -std=c99 -Wall -o say.exe src/say.c
- *
- * Run:
- *   ./say run examples/hello.say
- *   ./say examples/hello.say
- *   ./say --version
+ * Say v0.2.0 — Standalone Native Interpreter (C99, zero external dependencies)
+ * Features:
+ *   - Variables & constants (`set`, `keep`), interpolation ("Hi {name}")
+ *   - Numbers, text, booleans (`yes`/`no`), `nothing`, lists `[...]`
+ *   - Math (`+`, `-`, `*`, `/`, `mod`), comparisons, logic (`and`, `or`, `not`)
+ *   - Control flow (`if`/`otherwise if`/`otherwise`, `repeat`, `while`, `for each`, `stop`, `skip`)
+ *   - Functions (`define task name(a, b = default):` + `give back value`) with local scopes
+ *   - Built-in tests (`check ... equals ...`, `check ... is nothing`)
+ *   - Interactive REPL (run `say` with no arguments)
+ *   - Plain-English Error Coach
  */
 
 #include <ctype.h>
@@ -20,11 +18,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_LINES   4096
+#define MAX_LINES    4096
 #define MAX_LINE_LEN 1024
-#define MAX_VARS    512
-#define MAX_LIST    256
-#define MAX_STR     1024
+#define MAX_VARS     256
+#define MAX_FRAMES   64
+#define MAX_FUNCS    128
+#define MAX_PARAMS   16
+#define MAX_STR      1024
 
 typedef enum {
     VAL_NOTHING = 0,
@@ -56,8 +56,26 @@ typedef struct {
     bool is_const;
 } Var;
 
-static Var g_vars[MAX_VARS];
-static int g_var_count = 0;
+typedef struct {
+    Var vars[MAX_VARS];
+    int count;
+} Frame;
+
+typedef struct {
+    char name[64];
+    char params[MAX_PARAMS][64];
+    char defaults[MAX_PARAMS][256];
+    bool has_default[MAX_PARAMS];
+    int param_count;
+    int body_start;
+    int body_end;
+} Func;
+
+static Frame g_frames[MAX_FRAMES];
+static int g_frame_top = 0;
+
+static Func g_funcs[MAX_FUNCS];
+static int g_func_count = 0;
 
 static char *g_lines[MAX_LINES];
 static int g_line_count = 0;
@@ -67,13 +85,17 @@ static int g_checks_failed = 0;
 
 static bool g_break = false;
 static bool g_continue = false;
+static bool g_returning = false;
+static Value g_return_val;
 static bool g_had_error = false;
 
 static void error_coach(int line_no, const char *msg, const char *hint) {
-    fprintf(stderr, "\nSay Error Coach (Line %d):\n  %s\n", line_no, msg);
-    if (hint && hint[0]) {
-        fprintf(stderr, "  Hint: %s\n", hint);
+    if (line_no > 0) {
+        fprintf(stderr, "\nSay Error Coach (Line %d):\n  %s\n", line_no, msg);
+    } else {
+        fprintf(stderr, "\nSay Error Coach:\n  %s\n", msg);
     }
+    if (hint && hint[0]) fprintf(stderr, "  Hint: %s\n", hint);
     g_had_error = true;
 }
 
@@ -133,11 +155,8 @@ static void value_to_str(const Value *v, char *out, size_t out_sz) {
     } else if (v->type == VAL_BOOL) {
         snprintf(out, out_sz, "%s", v->b ? "yes" : "no");
     } else if (v->type == VAL_NUM) {
-        if (fabs(v->num - round(v->num)) < 1e-9) {
-            snprintf(out, out_sz, "%.0f", v->num);
-        } else {
-            snprintf(out, out_sz, "%g", v->num);
-        }
+        if (fabs(v->num - round(v->num)) < 1e-9) snprintf(out, out_sz, "%.0f", v->num);
+        else snprintf(out, out_sz, "%g", v->num);
     } else if (v->type == VAL_STR) {
         snprintf(out, out_sz, "%s", v->str);
     } else if (v->type == VAL_LIST) {
@@ -147,11 +166,8 @@ static void value_to_str(const Value *v, char *out, size_t out_sz) {
             char tmp[256];
             value_to_str(&v->list.items[i], tmp, sizeof(tmp));
             if (i > 0) pos += (size_t)snprintf(out + pos, out_sz - pos, ", ");
-            if (v->list.items[i].type == VAL_STR) {
-                pos += (size_t)snprintf(out + pos, out_sz - pos, "\"%s\"", tmp);
-            } else {
-                pos += (size_t)snprintf(out + pos, out_sz - pos, "%s", tmp);
-            }
+            if (v->list.items[i].type == VAL_STR) pos += (size_t)snprintf(out + pos, out_sz - pos, "\"%s\"", tmp);
+            else pos += (size_t)snprintf(out + pos, out_sz - pos, "%s", tmp);
         }
         snprintf(out + pos, out_sz - pos, "]");
     }
@@ -184,43 +200,62 @@ static bool value_truthy(const Value *v) {
 }
 
 static Var *find_var(const char *name) {
-    for (int i = 0; i < g_var_count; i++) {
-        if (strcmp(g_vars[i].name, name) == 0) return &g_vars[i];
+    /* Search current local frame first, then global frame (0) */
+    for (int i = 0; i < g_frames[g_frame_top].count; i++) {
+        if (strcmp(g_frames[g_frame_top].vars[i].name, name) == 0)
+            return &g_frames[g_frame_top].vars[i];
+    }
+    if (g_frame_top > 0) {
+        for (int i = 0; i < g_frames[0].count; i++) {
+            if (strcmp(g_frames[0].vars[i].name, name) == 0)
+                return &g_frames[0].vars[i];
+        }
     }
     return NULL;
 }
 
-static void set_var(const char *name, Value val, bool is_const, int line_no) {
-    Var *existing = find_var(name);
-    if (existing) {
-        if (existing->is_const) {
-            char msg[160], hint[160];
-            snprintf(msg, sizeof(msg), "You tried to change \"%s\", but it was locked with \"keep\".", name);
-            snprintf(hint, sizeof(hint), "Use \"set %s to ...\" instead of \"keep\" if it should change later.", name);
-            error_coach(line_no, msg, hint);
+static void set_var_in_frame(int frame_idx, const char *name, Value val, bool is_const, int line_no) {
+    Frame *f = &g_frames[frame_idx];
+    for (int i = 0; i < f->count; i++) {
+        if (strcmp(f->vars[i].name, name) == 0) {
+            if (f->vars[i].is_const) {
+                char msg[160], hint[160];
+                snprintf(msg, sizeof(msg), "You tried to change \"%s\", but it was locked with \"keep\".", name);
+                snprintf(hint, sizeof(hint), "Use \"set %s to ...\" instead of \"keep\".", name);
+                error_coach(line_no, msg, hint);
+                return;
+            }
+            f->vars[i].val = val;
+            if (is_const) f->vars[i].is_const = true;
             return;
         }
-        existing->val = val;
-        if (is_const) existing->is_const = true;
+    }
+    if (f->count >= MAX_VARS) {
+        error_coach(line_no, "Too many variables in this scope.", "Reuse variable names or split into smaller tasks.");
         return;
     }
-    if (g_var_count >= MAX_VARS) {
-        error_coach(line_no, "Too many variables defined.", "Reuse variables or simplify the script.");
-        return;
+    strncpy(f->vars[f->count].name, name, 63);
+    f->vars[f->count].name[63] = '\0';
+    f->vars[f->count].val = val;
+    f->vars[f->count].is_const = is_const;
+    f->count++;
+}
+
+static void set_var(const char *name, Value val, bool is_const, int line_no) {
+    set_var_in_frame(g_frame_top, name, val, is_const, line_no);
+}
+
+static Func *find_func(const char *name) {
+    for (int i = 0; i < g_func_count; i++) {
+        if (strcmp(g_funcs[i].name, name) == 0) return &g_funcs[i];
     }
-    strncpy(g_vars[g_var_count].name, name, 63);
-    g_vars[g_var_count].name[63] = '\0';
-    g_vars[g_var_count].val = val;
-    g_vars[g_var_count].is_const = is_const;
-    g_var_count++;
+    return NULL;
 }
 
 static char *trim(char *s) {
     while (*s && isspace((unsigned char)*s)) s++;
     size_t len = strlen(s);
-    while (len > 0 && isspace((unsigned char)s[len - 1])) {
-        s[--len] = '\0';
-    }
+    while (len > 0 && isspace((unsigned char)s[len - 1])) s[--len] = '\0';
     return s;
 }
 
@@ -244,6 +279,7 @@ static int count_indent(const char *line) {
 }
 
 static Value eval_expr(const char *raw, int line_no);
+static void exec_block(int start, int end);
 
 static void interpolate_str(const char *src, char *dst, size_t dst_sz, int line_no) {
     size_t pos = 0;
@@ -270,7 +306,6 @@ static void interpolate_str(const char *src, char *dst, size_t dst_sz, int line_
     dst[pos] = '\0';
 }
 
-/* Split outside quotes and brackets for binary operator precedence */
 static int find_op_right(const char *s, const char *op) {
     size_t oplen = strlen(op);
     int depth_p = 0, depth_b = 0;
@@ -289,12 +324,87 @@ static int find_op_right(const char *s, const char *op) {
         else if (c == '[') depth_b++;
         else if (c == ']') depth_b--;
         else if (depth_p == 0 && depth_b == 0) {
-            if (strncmp(s + i, op, oplen) == 0) {
-                last = i;
-            }
+            if (strncmp(s + i, op, oplen) == 0) last = i;
         }
     }
     return last;
+}
+
+static Value call_func(Func *fn, const char *args_raw, int line_no) {
+    Value arg_vals[MAX_PARAMS];
+    int arg_count = 0;
+
+    char abuf[MAX_LINE_LEN];
+    strncpy(abuf, args_raw, sizeof(abuf) - 1);
+    abuf[sizeof(abuf) - 1] = '\0';
+    char *inner = trim(abuf);
+
+    if (inner[0]) {
+        char *p = inner;
+        char *start = p;
+        char in_str = 0;
+        int depth_p = 0, depth_b = 0;
+        while (1) {
+            char c = *p;
+            if (!c || (c == ',' && !in_str && depth_p == 0 && depth_b == 0)) {
+                char saved = *p;
+                *p = '\0';
+                if (arg_count < MAX_PARAMS) {
+                    arg_vals[arg_count++] = eval_expr(start, line_no);
+                }
+                *p = saved;
+                if (!saved) break;
+                start = p + 1;
+            } else if (in_str) {
+                if (c == '\\' && p[1]) p++;
+                else if (c == in_str) in_str = 0;
+            } else {
+                if (c == '"' || c == '\'') in_str = c;
+                else if (c == '(') depth_p++;
+                else if (c == ')') depth_p--;
+                else if (c == '[') depth_b++;
+                else if (c == ']') depth_b--;
+            }
+            p++;
+        }
+    }
+
+    if (g_frame_top + 1 >= MAX_FRAMES) {
+        error_coach(line_no, "Too many nested task calls (possible infinite recursion).", "Add a stopping condition with `if ...: give back ...`.");
+        return make_nothing();
+    }
+
+    int next_frame = g_frame_top + 1;
+    g_frames[next_frame].count = 0;
+
+    for (int i = 0; i < fn->param_count; i++) {
+        if (i < arg_count) {
+            set_var_in_frame(next_frame, fn->params[i], arg_vals[i], false, line_no);
+        } else if (fn->has_default[i]) {
+            Value def_val = eval_expr(fn->defaults[i], line_no);
+            set_var_in_frame(next_frame, fn->params[i], def_val, false, line_no);
+        } else {
+            char msg[160], hint[160];
+            snprintf(msg, sizeof(msg), "Task \"%s\" is missing argument \"%s\".", fn->name, fn->params[i]);
+            snprintf(hint, sizeof(hint), "Pass %d value(s) when calling %s(...).", fn->param_count, fn->name);
+            error_coach(line_no, msg, hint);
+            return make_nothing();
+        }
+    }
+
+    bool prev_returning = g_returning;
+    Value prev_ret = g_return_val;
+    g_returning = false;
+    g_return_val = make_nothing();
+
+    g_frame_top = next_frame;
+    exec_block(fn->body_start, fn->body_end);
+    Value result = g_returning ? g_return_val : make_nothing();
+    g_frame_top = next_frame - 1;
+
+    g_returning = prev_returning;
+    g_return_val = prev_ret;
+    return result;
 }
 
 static Value eval_expr(const char *raw, int line_no) {
@@ -304,25 +414,26 @@ static Value eval_expr(const char *raw, int line_no) {
     char *s = trim(buf);
     if (!s[0]) return make_nothing();
 
-    /* Logical: or / and */
     int idx;
     if ((idx = find_op_right(s, " or ")) >= 0) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         if (value_truthy(&l)) return make_bool(true);
-        Value r = eval_expr(s + idx + 4, line_no); return make_bool(value_truthy(&r));
+        Value r = eval_expr(s + idx + 4, line_no);
+        return make_bool(value_truthy(&r));
     }
     if ((idx = find_op_right(s, " and ")) >= 0) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         if (!value_truthy(&l)) return make_bool(false);
-        Value r = eval_expr(s + idx + 5, line_no); return make_bool(value_truthy(&r));
+        Value r = eval_expr(s + idx + 5, line_no);
+        return make_bool(value_truthy(&r));
     }
     if (strncmp(s, "not ", 4) == 0) {
-        Value r = eval_expr(s + 4, line_no); return make_bool(!value_truthy(&r));
+        Value r = eval_expr(s + 4, line_no);
+        return make_bool(!value_truthy(&r));
     }
 
-    /* Comparisons */
     const char *cmps[] = {
         " is greater than ", " is less than ", " is at least ", " is at most ",
         " is not ", " equals "
@@ -356,7 +467,6 @@ static Value eval_expr(const char *raw, int line_no) {
         return make_bool(v.type == VAL_NOTHING);
     }
 
-    /* Arithmetic (+, -, *, /, mod) */
     if ((idx = find_op_right(s, " + ")) >= 0) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
@@ -392,7 +502,6 @@ static Value eval_expr(const char *raw, int line_no) {
         return make_num(fmod(l.num, r.num));
     }
 
-    /* Collection helpers */
     if (strncmp(s, "length of ", 10) == 0) {
         Value v = eval_expr(s + 10, line_no);
         if (v.type == VAL_LIST) return make_num(v.list.count);
@@ -410,15 +519,12 @@ static Value eval_expr(const char *raw, int line_no) {
         return make_nothing();
     }
 
-    /* ask / ask number */
     if (strncmp(s, "ask number ", 11) == 0) {
         Value prompt = eval_expr(s + 11, line_no);
         printf("%s ", prompt.str);
         fflush(stdout);
         char input[128] = {0};
-        if (fgets(input, sizeof(input), stdin)) {
-            return make_num(atof(input));
-        }
+        if (fgets(input, sizeof(input), stdin)) return make_num(atof(input));
         return make_num(0);
     }
     if (strncmp(s, "ask ", 4) == 0) {
@@ -426,24 +532,28 @@ static Value eval_expr(const char *raw, int line_no) {
         printf("%s ", prompt.str);
         fflush(stdout);
         char input[MAX_STR] = {0};
-        if (fgets(input, sizeof(input), stdin)) {
-            return make_str(trim(input));
-        }
+        if (fgets(input, sizeof(input), stdin)) return make_str(trim(input));
         return make_str("");
     }
 
-    /* Parentheses */
     if (s[0] == '(' && s[slen - 1] == ')') {
-        s[slen - 1] = '\0';
-        return eval_expr(s + 1, line_no);
+        int depth = 0;
+        bool wraps_all = true;
+        for (size_t i = 0; i < slen - 1; i++) {
+            if (s[i] == '(') depth++;
+            else if (s[i] == ')') depth--;
+            if (depth == 0) { wraps_all = false; break; }
+        }
+        if (wraps_all) {
+            s[slen - 1] = '\0';
+            return eval_expr(s + 1, line_no);
+        }
     }
 
-    /* Literals */
     if (strcmp(s, "yes") == 0) return make_bool(true);
     if (strcmp(s, "no") == 0) return make_bool(false);
     if (strcmp(s, "nothing") == 0) return make_nothing();
 
-    /* Strings */
     if ((s[0] == '"' && s[slen - 1] == '"') || (s[0] == '\'' && s[slen - 1] == '\'')) {
         char quote = s[0];
         s[slen - 1] = '\0';
@@ -455,7 +565,6 @@ static Value eval_expr(const char *raw, int line_no) {
         return make_str(s + 1);
     }
 
-    /* List literal [...] */
     if (s[0] == '[' && s[slen - 1] == ']') {
         Value list = make_list();
         s[slen - 1] = '\0';
@@ -482,14 +591,37 @@ static Value eval_expr(const char *raw, int line_no) {
         return list;
     }
 
-    /* Number literal */
-    char *endptr = NULL;
-    double n = strtod(s, &endptr);
-    if (endptr != s && *trim(endptr) == '\0') {
-        return make_num(n);
+    /* Function call: name(args...) */
+    char *open_p = strchr(s, '(');
+    if (open_p && s[slen - 1] == ')') {
+        size_t name_len = (size_t)(open_p - s);
+        if (name_len > 0 && name_len < 63) {
+            bool valid_name = isalpha((unsigned char)s[0]) || s[0] == '_';
+            for (size_t k = 1; k < name_len && valid_name; k++) {
+                if (!isalnum((unsigned char)s[k]) && s[k] != '_') valid_name = false;
+            }
+            if (valid_name) {
+                char fname[64];
+                memcpy(fname, s, name_len);
+                fname[name_len] = '\0';
+                Func *fn = find_func(fname);
+                if (!fn) {
+                    char msg[160], hint[160];
+                    snprintf(msg, sizeof(msg), "Unknown task \"%s\".", fname);
+                    snprintf(hint, sizeof(hint), "Define it first with: define task %s(...):", fname);
+                    error_coach(line_no, msg, hint);
+                    return make_nothing();
+                }
+                s[slen - 1] = '\0';
+                return call_func(fn, open_p + 1, line_no);
+            }
+        }
     }
 
-    /* Variable lookup */
+    char *endptr = NULL;
+    double n = strtod(s, &endptr);
+    if (endptr != s && *trim(endptr) == '\0') return make_num(n);
+
     Var *var = find_var(s);
     if (var) return var->val;
 
@@ -514,9 +646,48 @@ static int find_block_end(int start_idx, int base_indent) {
     return i;
 }
 
+static void register_task(char *header, int body_start, int body_end, int line_no) {
+    char *open_p = strchr(header, '(');
+    char *close_p = strrchr(header, ')');
+    if (!open_p || !close_p || close_p < open_p) {
+        error_coach(line_no, "Invalid task definition.", "Write: define task name(a, b):");
+        return;
+    }
+    if (g_func_count >= MAX_FUNCS) {
+        error_coach(line_no, "Too many tasks defined.", "Keep fewer than 128 tasks per file.");
+        return;
+    }
+    *open_p = '\0';
+    *close_p = '\0';
+    Func *fn = &g_funcs[g_func_count++];
+    memset(fn, 0, sizeof(*fn));
+    strncpy(fn->name, trim(header), 63);
+    fn->body_start = body_start;
+    fn->body_end = body_end;
+
+    char *pbuf = trim(open_p + 1);
+    if (pbuf[0]) {
+        char *tok = strtok(pbuf, ",");
+        while (tok && fn->param_count < MAX_PARAMS) {
+            char *eq = strchr(tok, '=');
+            if (eq) {
+                *eq = '\0';
+                fn->has_default[fn->param_count] = true;
+                strncpy(fn->defaults[fn->param_count], trim(eq + 1), 255);
+            }
+            /* Strip optional type annotation: name: type */
+            char *colon = strchr(tok, ':');
+            if (colon) *colon = '\0';
+            strncpy(fn->params[fn->param_count], trim(tok), 63);
+            fn->param_count++;
+            tok = strtok(NULL, ",");
+        }
+    }
+}
+
 static void exec_block(int start, int end) {
     int i = start;
-    while (i < end && !g_had_error && !g_break && !g_continue) {
+    while (i < end && !g_had_error && !g_break && !g_continue && !g_returning) {
         int line_no = i + 1;
         char copy[MAX_LINE_LEN];
         strncpy(copy, g_lines[i], sizeof(copy) - 1);
@@ -529,7 +700,22 @@ static void exec_block(int start, int end) {
         if (strcmp(s, "stop") == 0) { g_break = true; return; }
         if (strcmp(s, "skip") == 0) { g_continue = true; return; }
 
-        /* keep <name> to <expr> */
+        /* define task name(params) [-> type]: */
+        if (strncmp(s, "define task ", 12) == 0 && s[strlen(s) - 1] == ':') {
+            int bend = find_block_end(i + 1, indent);
+            s[strlen(s) - 1] = '\0';
+            register_task(s + 12, i + 1, bend, line_no);
+            i = bend;
+            continue;
+        }
+
+        /* give back <expr> */
+        if (strncmp(s, "give back ", 10) == 0) {
+            g_return_val = eval_expr(s + 10, line_no);
+            g_returning = true;
+            return;
+        }
+
         if (strncmp(s, "keep ", 5) == 0) {
             char *to = strstr(s + 5, " to ");
             if (!to) { error_coach(line_no, "Missing \"to\" in keep statement.", "Write: keep name to value"); return; }
@@ -538,7 +724,6 @@ static void exec_block(int start, int end) {
             i++; continue;
         }
 
-        /* set <name> to <expr> */
         if (strncmp(s, "set ", 4) == 0) {
             char *to = strstr(s + 4, " to ");
             if (!to) { error_coach(line_no, "Missing \"to\" in set statement.", "Write: set name to value"); return; }
@@ -547,7 +732,6 @@ static void exec_block(int start, int end) {
             i++; continue;
         }
 
-        /* show <expr> */
         if (strncmp(s, "show ", 5) == 0) {
             Value v = eval_expr(s + 5, line_no);
             char out[MAX_STR];
@@ -556,7 +740,6 @@ static void exec_block(int start, int end) {
             i++; continue;
         }
 
-        /* add <expr> to <list> */
         if (strncmp(s, "add ", 4) == 0) {
             char *to = strstr(s + 4, " to ");
             if (!to) { error_coach(line_no, "Missing \"to\" in add statement.", "Write: add item to list_name"); return; }
@@ -571,7 +754,6 @@ static void exec_block(int start, int end) {
             i++; continue;
         }
 
-        /* check <expr> equals <expr>  /  check <expr> is nothing */
         if (strncmp(s, "check ", 6) == 0) {
             char *eq = strstr(s + 6, " equals ");
             if (eq) {
@@ -581,13 +763,8 @@ static void exec_block(int start, int end) {
                 *eq = '\0';
                 Value l = eval_expr(s + 6, line_no);
                 Value r = eval_expr(eq + 8, line_no);
-                if (values_equal(&l, &r)) {
-                    g_checks_passed++;
-                    printf("PASS  %s\n", label);
-                } else {
-                    g_checks_failed++;
-                    printf("FAIL  %s\n", label);
-                }
+                if (values_equal(&l, &r)) { g_checks_passed++; printf("PASS  %s\n", label); }
+                else { g_checks_failed++; printf("FAIL  %s\n", label); }
                 i++; continue;
             }
             size_t sl = strlen(s);
@@ -597,18 +774,12 @@ static void exec_block(int start, int end) {
                 label[sizeof(label) - 1] = '\0';
                 s[sl - 11] = '\0';
                 Value v = eval_expr(s + 6, line_no);
-                if (v.type == VAL_NOTHING) {
-                    g_checks_passed++;
-                    printf("PASS  %s\n", label);
-                } else {
-                    g_checks_failed++;
-                    printf("FAIL  %s\n", label);
-                }
+                if (v.type == VAL_NOTHING) { g_checks_passed++; printf("PASS  %s\n", label); }
+                else { g_checks_failed++; printf("FAIL  %s\n", label); }
                 i++; continue;
             }
         }
 
-        /* if / otherwise if / otherwise */
         if (strncmp(s, "if ", 3) == 0 && s[strlen(s) - 1] == ':') {
             bool matched = false;
             int cur = i;
@@ -625,25 +796,17 @@ static void exec_block(int start, int end) {
                 if (cur == i) {
                     ht[strlen(ht) - 1] = '\0';
                     Value cond = eval_expr(ht + 3, cur + 1);
-                    if (value_truthy(&cond)) {
-                        exec_block(cur + 1, bend);
-                        matched = true;
-                    }
+                    if (value_truthy(&cond)) { exec_block(cur + 1, bend); matched = true; }
                     cur = bend;
                 } else if (strncmp(ht, "otherwise if ", 13) == 0 && ht[strlen(ht) - 1] == ':') {
                     if (!matched) {
                         ht[strlen(ht) - 1] = '\0';
                         Value cond = eval_expr(ht + 13, cur + 1);
-                        if (value_truthy(&cond)) {
-                            exec_block(cur + 1, bend);
-                            matched = true;
-                        }
+                        if (value_truthy(&cond)) { exec_block(cur + 1, bend); matched = true; }
                     }
                     cur = bend;
                 } else if (strcmp(ht, "otherwise:") == 0) {
-                    if (!matched) {
-                        exec_block(cur + 1, bend);
-                    }
+                    if (!matched) exec_block(cur + 1, bend);
                     cur = bend;
                     break;
                 } else {
@@ -654,13 +817,12 @@ static void exec_block(int start, int end) {
             continue;
         }
 
-        /* repeat <N> times: */
         if (strncmp(s, "repeat ", 7) == 0 && strstr(s, " times:")) {
             char *times = strstr(s, " times:");
             *times = '\0';
             int n = (int)eval_expr(s + 7, line_no).num;
             int bend = find_block_end(i + 1, indent);
-            for (int k = 0; k < n && !g_had_error; k++) {
+            for (int k = 0; k < n && !g_had_error && !g_returning; k++) {
                 exec_block(i + 1, bend);
                 if (g_break) { g_break = false; break; }
                 if (g_continue) { g_continue = false; continue; }
@@ -669,11 +831,12 @@ static void exec_block(int start, int end) {
             continue;
         }
 
-        /* while <cond>: */
         if (strncmp(s, "while ", 6) == 0 && s[strlen(s) - 1] == ':') {
             s[strlen(s) - 1] = '\0';
             int bend = find_block_end(i + 1, indent);
-            while (!g_had_error) { Value cond = eval_expr(s + 6, line_no); if (!value_truthy(&cond)) break;
+            while (!g_had_error && !g_returning) {
+                Value cond = eval_expr(s + 6, line_no);
+                if (!value_truthy(&cond)) break;
                 exec_block(i + 1, bend);
                 if (g_break) { g_break = false; break; }
                 if (g_continue) { g_continue = false; continue; }
@@ -682,20 +845,16 @@ static void exec_block(int start, int end) {
             continue;
         }
 
-        /* for each <var> in <list>: */
         if (strncmp(s, "for each ", 9) == 0 && s[strlen(s) - 1] == ':') {
             s[strlen(s) - 1] = '\0';
             char *in_kw = strstr(s + 9, " in ");
-            if (!in_kw) {
-                error_coach(line_no, "Missing \"in\" in for each loop.", "Write: for each item in items:");
-                return;
-            }
+            if (!in_kw) { error_coach(line_no, "Missing \"in\" in for each loop.", "Write: for each item in items:"); return; }
             *in_kw = '\0';
             char *vname = trim(s + 9);
             Value col = eval_expr(in_kw + 4, line_no);
             int bend = find_block_end(i + 1, indent);
             if (col.type == VAL_LIST) {
-                for (int k = 0; k < col.list.count && !g_had_error; k++) {
+                for (int k = 0; k < col.list.count && !g_had_error && !g_returning; k++) {
                     set_var(vname, col.list.items[k], false, line_no);
                     exec_block(i + 1, bend);
                     if (g_break) { g_break = false; break; }
@@ -706,9 +865,15 @@ static void exec_block(int start, int end) {
             continue;
         }
 
+        /* Allow standalone function call statement: greet("Asha") */
+        if (strchr(s, '(') && s[strlen(s) - 1] == ')') {
+            (void)eval_expr(s, line_no);
+            i++; continue;
+        }
+
         char msg[200];
         snprintf(msg, sizeof(msg), "I don't understand this line yet: \"%s\"", s);
-        error_coach(line_no, msg, "Check the Say docs for supported keywords (set, keep, show, if, repeat, for each, check).");
+        error_coach(line_no, msg, "Supported: set, keep, show, add, if, repeat, while, for each, define task, give back, check.");
         return;
     }
 }
@@ -719,9 +884,7 @@ static bool load_file(const char *path) {
     char buf[MAX_LINE_LEN];
     while (fgets(buf, sizeof(buf), f) && g_line_count < MAX_LINES) {
         size_t len = strlen(buf);
-        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) {
-            buf[--len] = '\0';
-        }
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
         g_lines[g_line_count] = (char *)malloc(len + 1);
         memcpy(g_lines[g_line_count], buf, len + 1);
         g_line_count++;
@@ -730,17 +893,33 @@ static bool load_file(const char *path) {
     return true;
 }
 
+static void run_repl(void) {
+    printf("Say 0.2.0 Interactive REPL (type \"exit\" to quit)\n");
+    char buf[MAX_LINE_LEN];
+    while (1) {
+        printf("say> ");
+        fflush(stdout);
+        if (!fgets(buf, sizeof(buf), stdin)) break;
+        size_t len = strlen(buf);
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
+        if (strcmp(trim(buf), "exit") == 0 || strcmp(trim(buf), "quit") == 0) break;
+        if (!trim(buf)[0]) continue;
+
+        g_had_error = false;
+        g_lines[g_line_count] = (char *)malloc(len + 1);
+        memcpy(g_lines[g_line_count], buf, len + 1);
+        exec_block(g_line_count, g_line_count + 1);
+        g_line_count++;
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
-        printf("Say v0.1.0 (standalone native interpreter)\n");
-        printf("Usage:\n");
-        printf("  say run <file.say>\n");
-        printf("  say <file.say>\n");
-        printf("  say --version\n");
-        return 1;
+        run_repl();
+        return 0;
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("Say 0.1.0 (native C99 engine)\n");
+        printf("Say 0.2.0 (native C99 engine)\n");
         return 0;
     }
 

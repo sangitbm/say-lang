@@ -1,0 +1,27 @@
+# Say v0.2.0 Demo — functions (define task), give back, defaults, recursion & checks!
+
+define task greet(name, role = "guest"):
+    give back "Welcome, {name} ({role})"
+
+define task add(a: number, b: number) -> number:
+    give back a + b
+
+define task divide(a: number, b: number) -> maybe number:
+    if b equals 0:
+        give back nothing
+    give back a / b
+
+define task factorial(n: number) -> number:
+    if n is at most 1:
+        give back 1
+    give back n * factorial(n - 1)
+
+show greet("Asha")
+show greet("Rohan", "admin")
+show "5! = {factorial(5)}"
+
+check add(2, 3) equals 5
+check divide(10, 2) equals 5
+check divide(10, 0) is nothing
+check factorial(5) equals 120
+check greet("Maya") equals "Welcome, Maya (guest)"
