@@ -1,9 +1,9 @@
 [Setup]
 AppName=Say Programming Language
-AppVersion=0.4.0
+AppVersion=0.5.0
 DefaultDirName={autopf}\Say
 DefaultGroupName=Say
-OutputBaseFilename=SaySetup-0.4.0
+OutputBaseFilename=SaySetup-0.5.0
 Compression=lzma
 SolidCompression=yes
 ChangesEnvironment=yes
