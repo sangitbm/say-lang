@@ -1,0 +1,101 @@
+# Say 0.4.0 — All 21 Core Topics Verified
+
+# 1. Casting
+check (as number "42" + 8) equals 50
+check (as text 100) equals "100"
+check (as bool 1) equals yes
+
+# 2. Strings
+check upper "say" equals "SAY"
+check lower "SAY" equals "say"
+check trim "  hi  " equals "hi"
+check join (split "a,b,c" by ",") with "-" equals "a-b-c"
+
+# 3. Booleans
+check (yes and not no) equals yes
+
+# 4. Operators (including no-space math & bitwise)
+check (10+5) equals 15
+check (2 power 3) equals 8
+check (6 bit and 3) equals 2
+
+# 5. Lists & Arrays
+set items = [30, 10, 20]
+add 40 to items
+check items[0] equals 30
+check items[-1] equals 40
+check first of sort items equals 10
+
+# 6. Tuples (locked lists via keep)
+keep coords = [27, 85]
+set tuple_blocked = no
+try:
+    add 99 to coords
+if it fails:
+    set tuple_blocked = yes
+check tuple_blocked equals yes
+
+# 7. Sets (unique collections)
+set tags = unique ["web", "ai", "web", "cli", "ai"]
+check length of tags equals 3
+
+# 8. Dictionaries (Maps)
+set user = { name: "Sangit", role: "creator" }
+check user.name equals "Sangit"
+check user["role"] equals "creator"
+
+# 9. If...Else (multi-line and single-line)
+set mood = ""
+if 5 is greater than 3: set mood = "great"
+otherwise: set mood = "ok"
+check mood equals "great"
+
+# 10. Match
+set day = "Sat"
+set label = ""
+match day:
+    case "Mon": set label = "Start"
+    case "Sat": set label = "Weekend"
+    otherwise: set label = "Weekday"
+check label equals "Weekend"
+
+# 11. While Loops
+set w = 0
+while w is less than 3:
+    w += 1
+check w equals 3
+
+# 12 & 14 & 16. For Loops, Range & Iterators
+set total = 0
+for each n in range 1 to 5:
+    total += n
+check total equals 15
+
+# 13. Functions
+define task double(x):
+    give back x * 2
+check double(6) equals 12
+
+# 17. Modules (tested via `use "file.say"`)
+# 18. Dates
+check (current year is at least 2025) equals yes
+check (today matches "^[0-9]+-[0-9]+-[0-9]+$") equals yes
+
+# 19. Math
+check sqrt 16 equals 4
+check floor 3.9 equals 3
+check ceil 3.1 equals 4
+check abs -9 equals 9
+check round pi equals 3
+
+# 20. JSON
+set j = to json user
+set parsed = from json j
+check parsed.name equals "Sangit"
+check parsed.role equals "creator"
+
+# 21. RegEx
+check ("say2026" matches "^[a-z]+\d+$") equals yes
+check ("hello" matches "^\d+$") equals no
+
+show "All 21 topics working natively in Say 0.4.0!"

@@ -1,0 +1,68 @@
+# Say 0.5.0 — Complete Native Features Demo
+
+# 1. Native OOP: define blueprint + new + my. + mutating methods
+define blueprint Person(name, age):
+    define task greet():
+        give back "Hi, I'm " + my.name
+    define task birthday():
+        set my.age = my.age + 1
+
+set p = new Person("Sangit", 22)
+check type of p equals "Person"
+check p.greet() equals "Hi, I'm Sangit"
+p.birthday()
+check p.age equals 23
+
+# 2. Type checking
+check type of 42 equals "number"
+check type of "Say" equals "text"
+check type of yes equals "bool"
+check type of [1, 2] equals "list"
+check type of { a: 1 } equals "map"
+check type of nothing equals "nothing"
+
+# 3. Inline ternary conditional
+set age = 20
+set status = "adult" if age is at least 18 otherwise "minor"
+check status equals "adult"
+
+# 4. Placeholder `do nothing`
+if yes:
+    do nothing
+
+# 5. String replace & list/string slicing
+check replace "world" with "Say" in "hello world" equals "hello Say"
+set nums = [10, 20, 30, 40, 50]
+set mid = nums[1..4]
+check length of mid equals 3
+check mid[0] equals 20
+check ("SayLang"[0..3]) equals "Say"
+
+# 6. Collections frequency counter (`counts of`)
+set freq = counts of ["a", "b", "a", "c", "a"]
+check freq.a equals 3
+check freq.b equals 1
+
+# 7. Custom `fail` + `try / if it fails as err / always`
+set err_msg = ""
+set cleaned = no
+try:
+    fail "Custom error triggered"
+if it fails as err:
+    set err_msg = err
+always:
+    set cleaned = yes
+check err_msg equals "Custom error triggered"
+check cleaned equals yes
+
+# 8. Folder & file cleanup
+make folder "/tmp/say_v05_dir"
+save "ok" to "/tmp/say_v05_dir/t.txt"
+check file exists "/tmp/say_v05_dir/t.txt" equals yes
+delete file "/tmp/say_v05_dir/t.txt"
+check file exists "/tmp/say_v05_dir/t.txt" equals no
+
+# 9. CLI args & logging
+check length of args equals 2
+check args[0] equals "hello"
+log "Say 0.5.0 verified!"

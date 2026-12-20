@@ -1,0 +1,55 @@
+# Say 0.6.0 — Developer & Beginner Power Demo
+
+# 1. Space-optional math (no more 10+5 errors!)
+check (10+5) equals 15
+check (12*4) equals 48
+check ((2+3)*4) equals 20
+check (10-3) equals 7
+check (10/2) equals 5
+
+# 2. Maps / Objects + dot & bracket access + list negative indexing
+set user = { name: "Sangit", role: "builder", score: 100 }
+check user.name equals "Sangit"
+check user["role"] equals "builder"
+set user.score = 150
+check user.score equals 150
+check ("name" in user) equals yes
+check length of user equals 3
+
+set nums = [40, 10, 30, 20]
+check nums[0] equals 40
+check nums[-1] equals 20
+
+# 3. 1-line built-in power tools
+check sum of nums equals 100
+check average of nums equals 25
+check min of nums equals 10
+check max of nums equals 40
+check first of sort nums equals 10
+check first of reverse nums equals 20
+check upper "say" equals "SAY"
+check lower "SAY" equals "say"
+check trim "  hello  " equals "hello"
+check round 3.7 equals 4
+check abs -9 equals 9
+set parts = split "a,b,c" by ","
+check length of parts equals 3
+check join parts with "-" equals "a-b-c"
+
+set lucky = random 1 to 10
+check (lucky is at least 1 and lucky is at most 10) equals yes
+
+# 4. 1-line file I/O
+save "Hello from Say 0.6.0!" to "/tmp/say_v06_test.txt"
+check file exists "/tmp/say_v06_test.txt" equals yes
+check read "/tmp/say_v06_test.txt" equals "Hello from Say 0.6.0!"
+
+# 5. Safe try / if it fails as err (no crashes!)
+set caught = ""
+try:
+    set bad = 10 / 0
+if it fails as err:
+    set caught = err
+check ("divide by zero" in caught) equals yes
+
+show "Say 0.6.0 — all features verified!"

@@ -1,0 +1,19 @@
+# Say 0.6.0 — Built-In Security-First HTTP Backend Example
+# Run: say run examples/server_demo.say
+# Safe mode: say --safe --allow-net run examples/server_demo.say
+
+keep products = [
+    { id: 1, name: "Linen Overshirt", price: 3200 },
+    { id: 2, name: "Raw Selvedge Denim", price: 4800 }
+]
+
+on get "/":
+    give back "<h1>Say 0.6.0 Backend</h1><p>Try <a href=\"/api/products\">/api/products</a></p>"
+
+on get "/api/products":
+    give back to json products
+
+on post "/api/echo":
+    give back request_body
+
+serve on port 8080

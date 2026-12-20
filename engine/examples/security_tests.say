@@ -1,0 +1,173 @@
+# Say 0.6.0 — Security Hardening Verification Suite
+
+# 1. Official NIST FIPS 180-4 SHA-256 vector ("abc")
+keep expected_abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+check (sha256 "abc") equals expected_abc
+
+# 2. Constant-time secret comparison (anti-timing-attack)
+check ((sha256 "abc") secure equals expected_abc) equals yes
+check ((sha256 "xyz") secure equals expected_abc) equals no
+
+# 3. Safe math `solve` allows math and BLOCKS expression injection!
+check solve "12 * 4 + 2" equals 50
+set blocked = no
+try:
+    set leak = solve "read '/etc/passwd'"
+if it fails as err:
+    if "Blocked unsafe expression" in err: set blocked = yes
+check blocked equals yes
+
+# 4. Automatic XSS / HTML escaping
+check (escape html "<script>alert(1)</script>") equals "&lt;script&gt;alert(1)&lt;/script&gt;"
+build screen "<script>bad()</script>" button "Go" to "/tmp/say_xss_test.html"
+set html_out = read "/tmp/say_xss_test.html"
+check ("<script>" not in html_out) equals yes
+check ("&lt;script&gt;" in html_out) equals yes
+
+# 5. JSON / DB injection protection (escapes quotes & preserves JSON)
+set tricky = { note: "hello \"world\"" }
+set j = to json tricky
+set back = from json j
+check back.note equals "hello \"world\""
+
+# 6. Environment secret loading (`env`)
+check (env "SAY_NONEXISTENT_KEY_12345") is nothing
+
+# 7. OS-entropy cryptographic token (`secure token`)
+set tok1 = secure token 32
+set tok2 = secure token 32
+check length of tok1 equals 32
+check (tok1 is not tok2) equals yes
+check (tok1 matches "^[0-9a-f]+$") equals yes
+
+# 8. Strict `turtle color` validation blocks SVG attribute injection
+set color_blocked = no
+try:
+    turtle color "red\" onload=\"bad"
+if it fails as err:
+    if "Invalid color" in err: set color_blocked = yes
+check color_blocked equals yes
+
+# 9. Huge range DoS guard
+set range_blocked = no
+try:
+    set huge = range 1 to 9999999
+if it fails as err:
+    if "Range size exceeds" in err: set range_blocked = yes
+check range_blocked equals yes
+
+# 10. Bit-shift UB guard (negative or >= 64)
+set shift_blocked = no
+try:
+    set bad_sh = 1 << 70
+if it fails as err:
+    if "Bit shift" in err: set shift_blocked = yes
+check shift_blocked equals yes
+
+# 11. Mod-by-zero & negative sqrt guards (no silent NaN)
+set mod_blocked = no
+try:
+    set bad_m = 10 mod 0
+if it fails:
+    set mod_blocked = yes
+check mod_blocked equals yes
+
+set sqrt_blocked = no
+try:
+    set bad_sq = sqrt -4
+if it fails:
+    set sqrt_blocked = yes
+check sqrt_blocked equals yes
+
+# 12. Deeply nested JSON recursion guard (anti-stack-overflow)
+set deep_json = ""
+set close_json = ""
+repeat 70 times:
+    set deep_json = deep_json + "["
+    set close_json = close_json + "]"
+set json_depth_blocked = no
+try:
+    set parsed_deep = from json (deep_json + "1" + close_json)
+if it fails:
+    set json_depth_blocked = yes
+check json_depth_blocked equals yes
+
+# 13. Deeply nested expression recursion guard (anti-stack-overflow)
+set deep_expr = ""
+set close_expr = ""
+repeat 70 times:
+    set deep_expr = deep_expr + "("
+    set close_expr = close_expr + ")"
+set expr_depth_blocked = no
+try:
+    set eval_deep = solve (deep_expr + "1" + close_expr)
+if it fails:
+    set expr_depth_blocked = yes
+check expr_depth_blocked equals yes
+
+# 14. Safe buffer truncation (no snprintf size_t underflow on oversized lists/join)
+set big_items = []
+repeat 60 times:
+    add "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" to big_items
+set joined_big = join big_items with ","
+set str_big = "{big_items}"
+check ((length of joined_big) is greater than 0) equals yes
+check ((length of str_big) is greater than 0) equals yes
+
+# 15. Escaped JSON map keys (prevents JSON/DB field injection)
+set raw_map = from json '{"a\"b": 1}'
+set re_json = to json raw_map
+check ('a\"b' in re_json) equals yes
+
+# 16. Constant-time comparison with 256-byte length difference (no 8-bit wraparound)
+set s256 = ""
+repeat 32 times:
+    set s256 = s256 + "abcdefgh"
+check (s256 secure equals "") equals no
+
+# 17. Deeply nested list serialization guard (anti-stack-overflow)
+set nested = [1]
+repeat 70 times:
+    set nested = [nested]
+set ser_depth_blocked = no
+try:
+    set bad_j = to json nested
+if it fails:
+    set ser_depth_blocked = yes
+check ser_depth_blocked equals yes
+
+
+# 18. Power NaN / Inf guards (no silent NaN or Infinity)
+set pow_nan_blocked = no
+try:
+    set bad_pn = (-2) power 0.5
+if it fails:
+    set pow_nan_blocked = yes
+check pow_nan_blocked equals yes
+
+set pow_inf_blocked = no
+try:
+    set bad_pi = 10 power 1000
+if it fails:
+    set pow_inf_blocked = yes
+check pow_inf_blocked equals yes
+
+
+# 19. Heap-allocated List/Map (no shallow-copy realloc aliasing / UAF)
+set alias_a = [0]
+set alias_b = alias_a
+set idx_n = 1
+repeat 20 times:
+    add idx_n to alias_a
+    set idx_n = idx_n + 1
+check (length of alias_b) equals 21
+check alias_b[20] equals 20
+
+# 20. Salted PBKDF2-HMAC-SHA256 password hashing (100,000 iterations)
+set pw_h1 = hash password "MyStrongPassword!99"
+set pw_h2 = hash password "MyStrongPassword!99"
+check (pw_h1 is not pw_h2) equals yes
+check (verify password "MyStrongPassword!99" against pw_h1) equals yes
+check (verify password "WrongPassword" against pw_h1) equals no
+
+show "All Say 0.6.0 security defenses verified!"
