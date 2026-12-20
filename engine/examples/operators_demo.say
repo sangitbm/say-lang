@@ -1,0 +1,61 @@
+# Say 0.4.0 — All 7 Operator Groups Tested
+
+# 1. Arithmetic
+check (10 + 5) equals 15
+check (10 - 3) equals 7
+check (4 * 5) equals 20
+check (10 / 4) equals 2.5
+check (10 mod 3) equals 1
+check (2 power 3) equals 8
+check (10 whole divide 3) equals 3
+
+# 2. Assignment (+=, -=, *=, /=)
+set score = 10
+score += 5
+score -= 3
+score *= 2
+score /= 4
+check score equals 6
+
+# 3. Comparison
+check (10 is greater than 5) equals yes
+check (3 is less than 7) equals yes
+check (5 is at least 5) equals yes
+check (4 is at most 4) equals yes
+check (5 is not 6) equals yes
+check ("" is empty) equals yes
+
+# 4. Logical
+check (yes and no) equals no
+check (yes or no) equals yes
+check (not no) equals yes
+
+# 5. Identity
+set missing = nothing
+check missing is nothing
+set list_a = [1, 2]
+set list_b = [1, 2]
+check (list_a is same as list_a) equals yes
+check (list_a is not same as list_b) equals yes
+
+# 6. Membership
+set fruits = ["apple", "banana", "cherry"]
+check ("apple" in fruits) equals yes
+check ("mango" not in fruits) equals yes
+check ("Say" in "Hello Say") equals yes
+
+# 7. Bitwise (word and symbol forms)
+check (6 bit and 3) equals 2
+check (6 & 3) equals 2
+check (6 bit or 3) equals 7
+check (6 | 3) equals 7
+check (6 bit xor 3) equals 5
+check (6 ^ 3) equals 5
+check (bit not 5) equals -6
+check (~5) equals -6
+check (3 shift left 1) equals 6
+check (3 << 1) equals 6
+check (6 shift right 1) equals 3
+check (6 >> 1) equals 3
+
+show "All 7 operator groups working in Say 0.4.0!"

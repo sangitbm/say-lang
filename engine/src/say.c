@@ -415,14 +415,14 @@ static Value eval_expr(const char *raw, int line_no) {
     if (!s[0]) return make_nothing();
 
     int idx;
-    if ((idx = find_op_right(s, " or ")) >= 0) {
+    if ((idx = find_op_right(s, " or ")) >= 0 && !(idx >= 4 && strncmp(s + idx - 4, " bit", 4) == 0)) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         if (value_truthy(&l)) return make_bool(true);
         Value r = eval_expr(s + idx + 4, line_no);
         return make_bool(value_truthy(&r));
     }
-    if ((idx = find_op_right(s, " and ")) >= 0) {
+    if ((idx = find_op_right(s, " and ")) >= 0 && !(idx >= 4 && strncmp(s + idx - 4, " bit", 4) == 0)) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         if (!value_truthy(&l)) return make_bool(false);
@@ -432,6 +432,56 @@ static Value eval_expr(const char *raw, int line_no) {
     if (strncmp(s, "not ", 4) == 0) {
         Value r = eval_expr(s + 4, line_no);
         return make_bool(!value_truthy(&r));
+    }
+
+    /* Identity operators: is not same as, is same as */
+    if ((idx = find_op_right(s, " is not same as ")) >= 0) {
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + 16, line_no);
+        bool same = (l.type == VAL_LIST && r.type == VAL_LIST)
+            ? (l.list.items == r.list.items)
+            : values_equal(&l, &r);
+        return make_bool(!same);
+    }
+    if ((idx = find_op_right(s, " is same as ")) >= 0) {
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + 12, line_no);
+        bool same = (l.type == VAL_LIST && r.type == VAL_LIST)
+            ? (l.list.items == r.list.items)
+            : values_equal(&l, &r);
+        return make_bool(same);
+    }
+
+    /* Membership operators: not in, in */
+    if ((idx = find_op_right(s, " not in ")) >= 0) {
+        s[idx] = '\0';
+        Value item = eval_expr(s, line_no);
+        Value col = eval_expr(s + idx + 8, line_no);
+        bool found = false;
+        if (col.type == VAL_LIST) {
+            for (int k = 0; k < col.list.count; k++) {
+                if (values_equal(&col.list.items[k], &item)) { found = true; break; }
+            }
+        } else if (col.type == VAL_STR && item.type == VAL_STR) {
+            found = strstr(col.str, item.str) != NULL;
+        }
+        return make_bool(!found);
+    }
+    if ((idx = find_op_right(s, " in ")) >= 0) {
+        s[idx] = '\0';
+        Value item = eval_expr(s, line_no);
+        Value col = eval_expr(s + idx + 4, line_no);
+        bool found = false;
+        if (col.type == VAL_LIST) {
+            for (int k = 0; k < col.list.count; k++) {
+                if (values_equal(&col.list.items[k], &item)) { found = true; break; }
+            }
+        } else if (col.type == VAL_STR && item.type == VAL_STR) {
+            found = strstr(col.str, item.str) != NULL;
+        }
+        return make_bool(found);
     }
 
     const char *cmps[] = {
@@ -467,10 +517,54 @@ static Value eval_expr(const char *raw, int line_no) {
         return make_bool(v.type == VAL_NOTHING);
     }
 
+    /* Bitwise operators (lowest to highest precedence) */
+    if ((idx = find_op_right(s, " bit or ")) >= 0 || (idx = find_op_right(s, " | ")) >= 0) {
+        size_t olen = (strncmp(s + idx, " bit or ", 8) == 0) ? 8 : 3;
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + olen, line_no);
+        return make_num((double)((long long)l.num | (long long)r.num));
+    }
+    if ((idx = find_op_right(s, " bit xor ")) >= 0 || (idx = find_op_right(s, " ^ ")) >= 0) {
+        size_t olen = (strncmp(s + idx, " bit xor ", 9) == 0) ? 9 : 3;
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + olen, line_no);
+        return make_num((double)((long long)l.num ^ (long long)r.num));
+    }
+    if ((idx = find_op_right(s, " bit and ")) >= 0 || (idx = find_op_right(s, " & ")) >= 0) {
+        size_t olen = (strncmp(s + idx, " bit and ", 9) == 0) ? 9 : 3;
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + olen, line_no);
+        return make_num((double)((long long)l.num & (long long)r.num));
+    }
+    if ((idx = find_op_right(s, " shift left ")) >= 0 || (idx = find_op_right(s, " << ")) >= 0) {
+        size_t olen = (strncmp(s + idx, " shift left ", 12) == 0) ? 12 : 4;
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + olen, line_no);
+        return make_num((double)((long long)l.num << (long long)r.num));
+    }
+    if ((idx = find_op_right(s, " shift right ")) >= 0 || (idx = find_op_right(s, " >> ")) >= 0) {
+        size_t olen = (strncmp(s + idx, " shift right ", 13) == 0) ? 13 : 4;
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + olen, line_no);
+        return make_num((double)((long long)l.num >> (long long)r.num));
+    }
+
     if ((idx = find_op_right(s, " + ")) >= 0) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         Value r = eval_expr(s + idx + 3, line_no);
+        if (l.type == VAL_STR || r.type == VAL_STR) {
+            char ls[MAX_STR], rs[MAX_STR], out[MAX_STR];
+            value_to_str(&l, ls, sizeof(ls));
+            value_to_str(&r, rs, sizeof(rs));
+            size_t ll = strlen(ls); if (ll >= sizeof(out)) ll = sizeof(out) - 1; memcpy(out, ls, ll); size_t rl = strlen(rs); if (ll + rl >= sizeof(out)) rl = sizeof(out) - 1 - ll; memcpy(out + ll, rs, rl); out[ll + rl] = '\0';
+            return make_str(out);
+        }
         return make_num(l.num + r.num);
     }
     if ((idx = find_op_right(s, " - ")) >= 0) {
@@ -495,11 +589,35 @@ static Value eval_expr(const char *raw, int line_no) {
         }
         return make_num(l.num / r.num);
     }
+    if ((idx = find_op_right(s, " whole divide ")) >= 0) {
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + 14, line_no);
+        if (r.num == 0.0) {
+            error_coach(line_no, "Cannot divide by zero.", "Check `if b is not 0:` before dividing.");
+            return make_nothing();
+        }
+        return make_num(floor(l.num / r.num));
+    }
     if ((idx = find_op_right(s, " mod ")) >= 0) {
         s[idx] = '\0';
         Value l = eval_expr(s, line_no);
         Value r = eval_expr(s + idx + 5, line_no);
         return make_num(fmod(l.num, r.num));
+    }
+    if ((idx = find_op_right(s, " power ")) >= 0) {
+        s[idx] = '\0';
+        Value l = eval_expr(s, line_no);
+        Value r = eval_expr(s + idx + 7, line_no);
+        return make_num(pow(l.num, r.num));
+    }
+    if (strncmp(s, "bit not ", 8) == 0) {
+        Value r = eval_expr(s + 8, line_no);
+        return make_num((double)(~(long long)r.num));
+    }
+    if (s[0] == '~') {
+        Value r = eval_expr(s + 1, line_no);
+        return make_num((double)(~(long long)r.num));
     }
 
     if (strncmp(s, "length of ", 10) == 0) {
@@ -762,6 +880,44 @@ static void exec_block(int start, int end) {
             i++; continue;
         }
 
+        /* Compound assignment operators: +=, -=, *=, /= */
+        {
+            const char *cops[] = { " += ", " -= ", " *= ", " /= " };
+            bool matched_cop = false;
+            for (int ck = 0; ck < 4; ck++) {
+                char *cp = strstr(s, cops[ck]);
+                if (cp) {
+                    *cp = '\0';
+                    char *vname = trim(s);
+                    Var *vv = find_var(vname);
+                    if (!vv) {
+                        char hint[160];
+                        snprintf(hint, sizeof(hint), "Create it first with: set %s = 0", vname);
+                        error_coach(line_no, "Cannot update a variable that does not exist yet.", hint);
+                        return;
+                    }
+                    if (vv->is_const) {
+                        error_coach(line_no, "Cannot modify a constant created with \"keep\".", "Use \"set\" instead of \"keep\" for changeable variables.");
+                        return;
+                    }
+                    Value rhs = eval_expr(cp + 4, line_no);
+                    if (ck == 0) vv->val = make_num(vv->val.num + rhs.num);
+                    if (ck == 1) vv->val = make_num(vv->val.num - rhs.num);
+                    if (ck == 2) vv->val = make_num(vv->val.num * rhs.num);
+                    if (ck == 3) {
+                        if (rhs.num == 0.0) {
+                            error_coach(line_no, "Cannot divide by zero.", "Check `if b is not 0:` before dividing.");
+                            return;
+                        }
+                        vv->val = make_num(vv->val.num / rhs.num);
+                    }
+                    matched_cop = true;
+                    break;
+                }
+            }
+            if (matched_cop) { i++; continue; }
+        }
+
         if (strncmp(s, "show ", 5) == 0) {
             Value v = eval_expr(s + 5, line_no);
             char out[MAX_STR];
@@ -953,7 +1109,7 @@ static bool load_file(const char *path) {
 }
 
 static void run_repl(void) {
-    printf("Say 0.3.0 Interactive REPL (type \"exit\" to quit, \"clear\" to clear, or \"run file.say\")\n");
+    printf("Say 0.4.0 Interactive REPL (type \"exit\" to quit, \"clear\" to clear, or \"run file.say\")\n");
     char buf[MAX_LINE_LEN];
     while (1) {
         printf("say> ");
@@ -994,7 +1150,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("Say 0.3.0 (native C99 engine)\n");
+        printf("Say 0.4.0 (native C99 engine)\n");
         return 0;
     }
 
