@@ -4,16 +4,20 @@ AppVersion=0.6.0
 DefaultDirName={autopf}\Say
 DefaultGroupName=Say
 OutputBaseFilename=SaySetup-0.6.0
+#if FileExists("assets\say.ico")
 SetupIconFile=assets\say.ico
 UninstallDisplayIcon={app}\say.ico
+#endif
 Compression=lzma
 SolidCompression=yes
 ChangesEnvironment=yes
 
 [Files]
 Source: "say.exe"; DestDir: "{app}"; Flags: ignoreversion
+#if FileExists("assets\say.ico")
 Source: "assets\say.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "examples\*"; DestDir: "{app}\examples"; Flags: recursesubdirs
+#endif
+Source: "examples\*"; DestDir: "{app}\examples"; Excludes: "say.c"; Flags: recursesubdirs
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; \

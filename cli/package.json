@@ -6,7 +6,7 @@
     "say": "./bin/say.js"
   },
   "scripts": {
-    "demo": "node ./bin/say.js run examples/math_tools.say"
+    "demo": "node ./bin/say.js run ../examples/math_tools.say"
   },
   "engines": {
     "node": ">=18"

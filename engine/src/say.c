@@ -1010,6 +1010,11 @@ static void exec_block(int start, int end);
 static void interpolate_str(const char *src, char *dst, size_t dst_sz, int line_no) {
     size_t pos = 0;
     for (int i = 0; src[i] && pos < dst_sz - 1; i++) {
+        if (src[i] == '\\' && src[i + 1] == '"') {
+            dst[pos++] = '"';
+            i++;
+            continue;
+        }
         if (src[i] == '{') {
             int j = i + 1;
             while (src[j] && src[j] != '}') j++;
@@ -1034,7 +1039,7 @@ static void interpolate_str(const char *src, char *dst, size_t dst_sz, int line_
 
 static int find_op_right(const char *s, const char *op) {
     size_t oplen = strlen(op);
-    int depth_p = 0, depth_b = 0;
+    int depth_p = 0, depth_b = 0, depth_c = 0;
     char in_str = 0;
     int last = -1;
     for (int i = 0; s[i]; i++) {
@@ -1049,7 +1054,9 @@ static int find_op_right(const char *s, const char *op) {
         else if (c == ')') depth_p--;
         else if (c == '[') depth_b++;
         else if (c == ']') depth_b--;
-        else if (depth_p == 0 && depth_b == 0) {
+        else if (c == '{') depth_c++;
+        else if (c == '}') depth_c--;
+        else if (depth_p == 0 && depth_b == 0 && depth_c == 0) {
             if (strncmp(s + i, op, oplen) == 0) last = i;
         }
     }
@@ -1069,10 +1076,10 @@ static Value call_func(Func *fn, const char *args_raw, int line_no) {
         char *p = inner;
         char *start = p;
         char in_str = 0;
-        int depth_p = 0, depth_b = 0;
+        int depth_p = 0, depth_b = 0, depth_c = 0;
         while (1) {
             char c = *p;
-            if (!c || (c == ',' && !in_str && depth_p == 0 && depth_b == 0)) {
+            if (!c || (c == ',' && !in_str && depth_p == 0 && depth_b == 0 && depth_c == 0)) {
                 char saved = *p;
                 *p = '\0';
                 if (arg_count < MAX_PARAMS) {
@@ -1090,6 +1097,8 @@ static Value call_func(Func *fn, const char *args_raw, int line_no) {
                 else if (c == ')') depth_p--;
                 else if (c == '[') depth_b++;
                 else if (c == ']') depth_b--;
+                else if (c == '{') depth_c++;
+                else if (c == '}') depth_c--;
             }
             p++;
         }
@@ -1351,6 +1360,9 @@ static int find_arith_op_right(const char *s, char op) {
     for (int i = len - 1; i >= 0; i--) {
         char c = s[i];
         if (c == '"' || c == '\'') {
+            int bs = 0;
+            while (i - 1 - bs >= 0 && s[i - 1 - bs] == '\\') bs++;
+            if (bs % 2 == 1) continue;
             if (!in_str) in_str = c;
             else if (in_str == c) in_str = 0;
             continue;
@@ -1776,8 +1788,11 @@ static Value eval_expr_inner(const char *raw, int line_no) {
                             *ap = sv;
                             if (!sv) break;
                             st = ap + 1;
+                        } else if (in_s) {
+                            if (*ap == '\\' && ap[1]) ap++;
+                            else if (*ap == in_s) in_s = 0;
                         } else if (*ap == '"' || *ap == '\'') {
-                            if (!in_s) in_s = *ap; else if (in_s == *ap) in_s = 0;
+                            in_s = *ap;
                         } else if (!in_s) {
                             if (*ap == '(' || *ap == '[' || *ap == '{') depth++;
                             else if (*ap == ')' || *ap == ']' || *ap == '}') depth--;
@@ -2298,19 +2313,26 @@ static Value eval_expr_inner(const char *raw, int line_no) {
         char *inner = trim(s + 1);
         if (inner[0]) {
             char *p = inner;
+            int depth = 0;
             char in_str = 0;
             char *start = p;
             while (1) {
-                if (!*p || (*p == ',' && !in_str)) {
+                if (!*p || (*p == ',' && depth == 0 && !in_str)) {
                     char saved = *p;
                     *p = '\0';
-                    list_push(&list, eval_expr(start, line_no));
+                    char *elem = trim(start);
+                    if (elem[0]) list_push(&list, eval_expr(elem, line_no));
                     *p = saved;
                     if (!saved) break;
                     start = p + 1;
+                } else if (in_str) {
+                    if (*p == '\\' && p[1]) p++;
+                    else if (*p == in_str) in_str = 0;
                 } else if (*p == '"' || *p == '\'') {
-                    if (!in_str) in_str = *p;
-                    else if (in_str == *p) in_str = 0;
+                    in_str = *p;
+                } else {
+                    if (*p == '[' || *p == '{' || *p == '(') depth++;
+                    else if (*p == ']' || *p == '}' || *p == ')') depth--;
                 }
                 p++;
             }
@@ -2347,10 +2369,12 @@ static Value eval_expr_inner(const char *raw, int line_no) {
                     *p = saved;
                     if (!saved) break;
                     start = p + 1;
+                } else if (in_str) {
+                    if (*p == '\\' && p[1]) p++;
+                    else if (*p == in_str) in_str = 0;
                 } else if (*p == '"' || *p == '\'') {
-                    if (!in_str) in_str = *p;
-                    else if (in_str == *p) in_str = 0;
-                } else if (!in_str) {
+                    in_str = *p;
+                } else {
                     if (*p == '[' || *p == '{' || *p == '(') depth++;
                     else if (*p == ']' || *p == '}' || *p == ')') depth--;
                 }
@@ -2457,8 +2481,11 @@ static Value eval_expr_inner(const char *raw, int line_no) {
                                     *ap = sv;
                                     if (!sv) break;
                                     st = ap + 1;
+                                } else if (in_s) {
+                                    if (*ap == '\\' && ap[1]) ap++;
+                                    else if (*ap == in_s) in_s = 0;
                                 } else if (*ap == '"' || *ap == '\'') {
-                                    if (!in_s) in_s = *ap; else if (in_s == *ap) in_s = 0;
+                                    in_s = *ap;
                                 } else if (!in_s) {
                                     if (*ap == '(' || *ap == '[' || *ap == '{') depth++;
                                     else if (*ap == ')' || *ap == ']' || *ap == '}') depth--;
@@ -2612,10 +2639,12 @@ static void register_task(char *header, int body_start, int body_end, int line_n
 static bool split_assign(char *body, char **out_name, char **out_val) {
     char in_str = 0;
     for (char *p = body; *p; p++) {
-        if (*p == '"' || *p == '\'') {
-            if (!in_str) in_str = *p;
-            else if (in_str == *p) in_str = 0;
-        } else if (!in_str) {
+        if (in_str) {
+            if (*p == '\\' && p[1]) { p++; continue; }
+            if (*p == in_str) in_str = 0;
+        } else if (*p == '"' || *p == '\'') {
+            in_str = *p;
+        } else {
             if (*p == '=') {
                 *p = '\0';
                 *out_name = trim(body);
@@ -2638,10 +2667,12 @@ static bool load_file(const char *path);
 static char *find_colon_outside_str(char *s) {
     char in_str = 0;
     for (char *p = s; *p; p++) {
-        if (*p == '"' || *p == '\'') {
-            if (!in_str) in_str = *p;
-            else if (in_str == *p) in_str = 0;
-        } else if (!in_str && *p == ':') {
+        if (in_str) {
+            if (*p == '\\' && p[1]) { p++; continue; }
+            if (*p == in_str) in_str = 0;
+        } else if (*p == '"' || *p == '\'') {
+            in_str = *p;
+        } else if (*p == ':') {
             return p;
         }
     }
@@ -3616,16 +3647,67 @@ static void exec_block(int start, int end) {
     }
 }
 
+static int bracket_delta(const char *line) {
+    int delta = 0;
+    char in_str = 0;
+    for (int i = 0; line[i]; i++) {
+        char c = line[i];
+        if (in_str) {
+            if (c == '\\' && line[i + 1]) { i++; continue; }
+            if (c == in_str) in_str = 0;
+        } else {
+            if (c == '"' || c == '\'') in_str = c;
+            else if (c == '#') break;
+            else if (c == '[' || c == '{') delta++;
+            else if (c == ']' || c == '}') delta--;
+        }
+    }
+    return delta;
+}
+
 static bool load_file(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return false;
     char buf[MAX_LINE_LEN];
+    int open_idx = -1;
+    int open_depth = 0;
     while (fgets(buf, sizeof(buf), f) && g_line_count < MAX_LINES) {
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
-        g_lines[g_line_count] = (char *)xmalloc(len + 1);
-        memcpy(g_lines[g_line_count], buf, len + 1);
-        g_line_count++;
+        if (open_idx >= 0 && open_depth > 0) {
+            char stripped[MAX_LINE_LEN];
+            memcpy(stripped, buf, len + 1);
+            strip_comment(stripped);
+            char *t = trim(stripped);
+            if (t[0]) {
+                size_t cur_len = strlen(g_lines[open_idx]);
+                size_t add_len = strlen(t);
+                if (cur_len + 1 + add_len < MAX_LINE_LEN) {
+                    char *joined = (char *)xrealloc(g_lines[open_idx], cur_len + 1 + add_len + 1);
+                    joined[cur_len] = ' ';
+                    memcpy(joined + cur_len + 1, t, add_len + 1);
+                    g_lines[open_idx] = joined;
+                }
+                open_depth += bracket_delta(t);
+                if (open_depth <= 0) {
+                    open_depth = 0;
+                    open_idx = -1;
+                }
+            }
+            /* Preserve 1-to-1 line numbers with an empty placeholder line */
+            g_lines[g_line_count] = (char *)xmalloc(1);
+            g_lines[g_line_count][0] = '\0';
+            g_line_count++;
+        } else {
+            g_lines[g_line_count] = (char *)xmalloc(len + 1);
+            memcpy(g_lines[g_line_count], buf, len + 1);
+            int d = bracket_delta(buf);
+            if (d > 0) {
+                open_idx = g_line_count;
+                open_depth = d;
+            }
+            g_line_count++;
+        }
     }
     fclose(f);
     return true;

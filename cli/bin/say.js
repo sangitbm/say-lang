@@ -190,7 +190,7 @@ function compileSay(source) {
       continue;
     }
 
-    const keepMatch = trimmed.match(/^keep\s+([A-Za-z_]\w*)\s+to\s+(.+)$/);
+    const keepMatch = trimmed.match(/^keep\s+([A-Za-z_]\w*)(?:\s+to\s+|\s*=(?!=)\s*)(.+)$/);
     if (keepMatch) {
       const [, name, val] = keepMatch;
       currentScope().vars.add(name);
@@ -200,7 +200,7 @@ function compileSay(source) {
       continue;
     }
 
-    const setMatch = trimmed.match(/^set\s+(my\.[A-Za-z_]\w*|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s+to\s+(.+)$/);
+    const setMatch = trimmed.match(/^set\s+(my\.[A-Za-z_]\w*|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)(?:\s+to\s+|\s*=(?!=)\s*)(.+)$/);
     if (setMatch) {
       const [, target, val] = setMatch;
       const expr = translateExpr(val.trim());

@@ -1010,6 +1010,11 @@ static void exec_block(int start, int end);
 static void interpolate_str(const char *src, char *dst, size_t dst_sz, int line_no) {
     size_t pos = 0;
     for (int i = 0; src[i] && pos < dst_sz - 1; i++) {
+        /* \" and \' inside a string literal produce a plain quote (other escapes are kept for regex). */
+        if (src[i] == '\\' && (src[i + 1] == '"' || src[i + 1] == '\'')) {
+            dst[pos++] = src[++i];
+            continue;
+        }
         if (src[i] == '{') {
             int j = i + 1;
             while (src[j] && src[j] != '}') j++;
@@ -1047,8 +1052,8 @@ static int find_op_right(const char *s, const char *op) {
         if (c == '"' || c == '\'') { in_str = c; continue; }
         if (c == '(') depth_p++;
         else if (c == ')') depth_p--;
-        else if (c == '[') depth_b++;
-        else if (c == ']') depth_b--;
+        else if (c == '[' || c == '{') depth_b++;
+        else if (c == ']' || c == '}') depth_b--;
         else if (depth_p == 0 && depth_b == 0) {
             if (strncmp(s + i, op, oplen) == 0) last = i;
         }
@@ -1088,8 +1093,8 @@ static Value call_func(Func *fn, const char *args_raw, int line_no) {
                 if (c == '"' || c == '\'') in_str = c;
                 else if (c == '(') depth_p++;
                 else if (c == ')') depth_p--;
-                else if (c == '[') depth_b++;
-                else if (c == ']') depth_b--;
+                else if (c == '[' || c == '{') depth_b++;
+                else if (c == ']' || c == '}') depth_b--;
             }
             p++;
         }
@@ -1351,6 +1356,10 @@ static int find_arith_op_right(const char *s, char op) {
     for (int i = len - 1; i >= 0; i--) {
         char c = s[i];
         if (c == '"' || c == '\'') {
+            /* An escaped quote (odd number of backslashes before it) does not open or close a string. */
+            int bs = 0;
+            for (int k = i - 1; k >= 0 && s[k] == '\\'; k--) bs++;
+            if (bs % 2 == 1) continue;
             if (!in_str) in_str = c;
             else if (in_str == c) in_str = 0;
             continue;
@@ -2299,18 +2308,25 @@ static Value eval_expr_inner(const char *raw, int line_no) {
         if (inner[0]) {
             char *p = inner;
             char in_str = 0;
+            int depth = 0;
             char *start = p;
             while (1) {
-                if (!*p || (*p == ',' && !in_str)) {
+                if (!*p || (*p == ',' && !in_str && depth == 0)) {
                     char saved = *p;
                     *p = '\0';
                     list_push(&list, eval_expr(start, line_no));
                     *p = saved;
                     if (!saved) break;
                     start = p + 1;
+                } else if (in_str) {
+                    if (*p == '\\' && p[1]) p++;
+                    else if (*p == in_str) in_str = 0;
                 } else if (*p == '"' || *p == '\'') {
-                    if (!in_str) in_str = *p;
-                    else if (in_str == *p) in_str = 0;
+                    in_str = *p;
+                } else if (*p == '[' || *p == '{' || *p == '(') {
+                    depth++;
+                } else if (*p == ']' || *p == '}' || *p == ')') {
+                    depth--;
                 }
                 p++;
             }
@@ -2347,10 +2363,12 @@ static Value eval_expr_inner(const char *raw, int line_no) {
                     *p = saved;
                     if (!saved) break;
                     start = p + 1;
+                } else if (in_str) {
+                    if (*p == '\\' && p[1]) p++;
+                    else if (*p == in_str) in_str = 0;
                 } else if (*p == '"' || *p == '\'') {
-                    if (!in_str) in_str = *p;
-                    else if (in_str == *p) in_str = 0;
-                } else if (!in_str) {
+                    in_str = *p;
+                } else {
                     if (*p == '[' || *p == '{' || *p == '(') depth++;
                     else if (*p == ']' || *p == '}' || *p == ')') depth--;
                 }
@@ -3616,15 +3634,78 @@ static void exec_block(int start, int end) {
     }
 }
 
+/* Net count of open (, [ and { brackets on a line, ignoring strings and # comments. */
+static int bracket_balance(const char *s) {
+    int depth = 0;
+    char in_str = 0;
+    for (int i = 0; s[i]; i++) {
+        char c = s[i];
+        if (in_str) {
+            if (c == '\\' && s[i + 1]) { i++; continue; }
+            if (c == in_str) in_str = 0;
+            continue;
+        }
+        if (c == '"' || c == '\'') in_str = c;
+        else if (c == '#') break;
+        else if (c == '(' || c == '[' || c == '{') depth++;
+        else if (c == ')' || c == ']' || c == '}') depth--;
+    }
+    return depth;
+}
+
 static bool load_file(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return false;
     char buf[MAX_LINE_LEN];
+    char joined[MAX_LINE_LEN];
+    size_t jlen = 0;
+    int depth = 0, pending_blank = 0;
     while (fgets(buf, sizeof(buf), f) && g_line_count < MAX_LINES) {
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
+        if (depth > 0) {
+            /* Continuation of a multi-line literal: append to the open line. */
+            char *piece = trim(buf);
+            if (piece[0] == '#') { pending_blank++; continue; }
+            size_t plen = strlen(piece);
+            if (jlen + plen + 2 < sizeof(joined)) {
+                if (jlen > 0 && joined[jlen - 1] != '[' && joined[jlen - 1] != '{' && joined[jlen - 1] != '(' &&
+                    piece[0] != ']' && piece[0] != '}' && piece[0] != ')') joined[jlen++] = ' ';
+                memcpy(joined + jlen, piece, plen + 1);
+                jlen += plen;
+            }
+            depth += bracket_balance(piece);
+            pending_blank++;
+            if (depth > 0) continue;
+            g_lines[g_line_count] = (char *)xmalloc(jlen + 1);
+            memcpy(g_lines[g_line_count], joined, jlen + 1);
+            g_line_count++;
+            /* Keep blank placeholders so error line numbers still match the file. */
+            while (pending_blank-- > 0 && g_line_count < MAX_LINES) {
+                g_lines[g_line_count] = (char *)xmalloc(1);
+                g_lines[g_line_count][0] = '\0';
+                g_line_count++;
+            }
+            pending_blank = 0;
+            continue;
+        }
+        int bal = bracket_balance(buf);
+        if (bal > 0) {
+            depth = bal;
+            jlen = len < sizeof(joined) - 1 ? len : sizeof(joined) - 1;
+            memcpy(joined, buf, jlen);
+            joined[jlen] = '\0';
+            pending_blank = 0;
+            continue;
+        }
         g_lines[g_line_count] = (char *)xmalloc(len + 1);
         memcpy(g_lines[g_line_count], buf, len + 1);
+        g_line_count++;
+    }
+    if (depth > 0 && g_line_count < MAX_LINES) {
+        /* Unclosed bracket at end of file: keep the text so the error coach reports it. */
+        g_lines[g_line_count] = (char *)xmalloc(jlen + 1);
+        memcpy(g_lines[g_line_count], joined, jlen + 1);
         g_line_count++;
     }
     fclose(f);
