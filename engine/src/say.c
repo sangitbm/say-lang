@@ -38,7 +38,9 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <direct.h>
+#ifdef _MSC_VER
 #pragma comment(lib, "ws2_32.lib")
+#endif
 #define SAY_MKDIR(p) _mkdir(p)
 typedef SOCKET say_sock_t;
 #define SAY_INVALID_SOCK INVALID_SOCKET
@@ -767,8 +769,10 @@ static Value make_bool(bool b) {
 static Value make_str(const char *s) {
     Value v = make_nothing();
     v.type = VAL_STR;
-    strncpy(v.str, s, MAX_STR - 1);
-    v.str[MAX_STR - 1] = '\0';
+    size_t slen = strlen(s);
+    if (slen >= MAX_STR) slen = MAX_STR - 1;
+    memcpy(v.str, s, slen);
+    v.str[slen] = '\0';
     return v;
 }
 
