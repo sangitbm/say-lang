@@ -20,7 +20,7 @@ jobs:
       - name: Compile Windows
         if: runner.os == 'Windows'
         shell: cmd
-        run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm
+        run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm -lws2_32
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -28,4 +28,3 @@ jobs:
           path: |
             engine/say
             engine/say.exe
-            run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm -lws2_32
