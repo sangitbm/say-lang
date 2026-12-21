@@ -1,0 +1,59 @@
+{
+  "name": "say-lang",
+  "displayName": "Say Language",
+  "description": "Syntax highlighting, type checking, hover, go-to-definition, completion, and rename for the Say programming language (.say).",
+  "version": "0.7.0",
+  "publisher": "say-lang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sangitbm/say-lang.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:say"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "say",
+        "aliases": [
+          "Say",
+          "say"
+        ],
+        "extensions": [
+          ".say"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "say",
+        "scopeName": "source.say",
+        "path": "./syntaxes/say.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Say",
+      "properties": {
+        "say.lsp.path": {
+          "type": "string",
+          "default": "say-lsp",
+          "description": "Path to the Say language server executable (say-lsp or say-lsp.exe). Machine-level setting only: a workspace cannot change it, so opening an untrusted folder cannot make VS Code run another program.",
+          "scope": "machine"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

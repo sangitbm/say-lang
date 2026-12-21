@@ -1,0 +1,14 @@
+Welcome to Say (native engine)!
+First language: Python
+Total tracked: 4
+Running natively with zero dependencies.
+Running natively with zero dependencies.
+   Python
+   JavaScript
+-> Say (active!)
+   C
+PASS  age is at least 18 equals yes
+PASS  length of languages equals 4
+PASS  nothing is nothing
+
+Checks: 3/3 passed

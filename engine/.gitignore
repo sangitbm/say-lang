@@ -1,0 +1,11 @@
+# Build outputs & binaries (publish via GitHub Releases instead)
+Output/
+*.exe
+*.o
+*.obj
+say
+say_asan
+examples/say.c
+*.db
+*.tmp
+.DS_Store

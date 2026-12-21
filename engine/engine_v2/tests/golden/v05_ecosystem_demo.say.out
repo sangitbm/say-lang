@@ -1,0 +1,17 @@
+PASS  d.name equals "Rex"
+PASS  d.breed equals "Husky"
+PASS  d.speak() equals "Rex barks!"
+PASS  median of nums equals 20
+PASS  mode of nums equals 20
+PASS  round std dev of nums equals 10
+PASS  round predict linear xs ys at 5 equals 10
+PASS  length of all_users equals 2
+PASS  length of creators equals 1
+PASS  creators[0].name equals "Sangit"
+PASS  length of db all "_say_tmp/say_users.db" equals 1
+PASS  file exists "_say_tmp/say_square.svg" equals yes
+PASS  file exists "_say_tmp/say_chart.html" equals yes
+PASS  file exists "_say_tmp/say_gui.html" equals yes
+All ecosystem features verified in Say 0.6.0!
+
+Checks: 14/14 passed

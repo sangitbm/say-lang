@@ -1,4 +1,4 @@
-# Say 0.4.0 — All 21 Core Topics Verified
+# Say 0.6.0 — All 21 Core Topics Verified
 
 # 1. Casting
 check (as number "42" + 8) equals 50
@@ -98,4 +98,4 @@ check parsed.role equals "creator"
 check ("say2026" matches "^[a-z]+\d+$") equals yes
 check ("hello" matches "^\d+$") equals no
 
-show "All 21 topics working natively in Say 0.4.0!"
+show "All 21 topics working natively in Say 0.6.0!"

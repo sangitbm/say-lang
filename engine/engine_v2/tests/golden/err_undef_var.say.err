@@ -1,0 +1,6 @@
+
+Say Error Coach (engine_v2/tests/error_cases/err_undef_var.say, Line 2, Col 6):
+     2 | show name
+       |      ^~~~
+  I don't know what 'name' is.
+  Hint: Did you mean "nme"? (Or create it with: set name = ...)

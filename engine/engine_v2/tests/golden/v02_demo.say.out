@@ -1,0 +1,10 @@
+Welcome, Asha (guest)
+Welcome, Rohan (admin)
+5! = 120
+PASS  add(2, 3) equals 5
+PASS  divide(10, 2) equals 5
+PASS  divide(10, 0) is nothing
+PASS  factorial(5) equals 120
+PASS  greet("Maya") equals "Welcome, Maya (guest)"
+
+Checks: 5/5 passed

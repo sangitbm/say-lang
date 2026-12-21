@@ -1,4 +1,4 @@
-name: Build Say Binaries
+name: Release Say Binaries
 
 on:
   push:
@@ -9,22 +9,34 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Compile Linux / macOS
+      - name: Compile Linux / macOS (VM engine + legacy say_old)
         if: runner.os != 'Windows'
-        run: gcc -O2 -std=c99 -Wall -o engine/say engine/src/say.c -lm
-      - name: Compile Windows
+        shell: bash
+        run: |
+          gcc -O2 -std=c99 -Wall -Wextra -Werror -o engine/say engine/engine_v2/src/say_error.c engine/engine_v2/src/say_lexer.c engine/engine_v2/src/say_ast.c engine/engine_v2/src/say_parser.c engine/engine_v2/src/say_types.c engine/engine_v2/src/say_check.c engine/engine_v2/src/say_value.c engine/engine_v2/src/say_chunk.c engine/engine_v2/src/say_compiler.c engine/engine_v2/src/say_vm.c engine/engine_v2/src/say_stdlib.c engine/engine_v2/src/say_http.c engine/engine_v2/src/main.c -lm
+          gcc -O2 -std=c99 -Wall -Wextra -Werror -o engine/say-lsp engine/engine_v2/src/say_error.c engine/engine_v2/src/say_lexer.c engine/engine_v2/src/say_ast.c engine/engine_v2/src/say_parser.c engine/engine_v2/src/say_types.c engine/engine_v2/src/say_check.c engine/engine_v2/lsp/say_lsp.c engine/engine_v2/lsp/lsp_main.c
+          gcc -O2 -std=c99 -Wall -Wextra -o engine/say_old engine/src/say.c -lm
+      - name: Compile Windows (VM engine + legacy say_old)
         if: runner.os == 'Windows'
-        shell: cmd
-        run: gcc -O2 -std=c99 -Wall -o engine/say.exe engine/src/say.c -lm -lws2_32
+        shell: bash
+        run: |
+          gcc -O2 -std=c99 -Wall -Wextra -Werror -o engine/say.exe engine/engine_v2/src/say_error.c engine/engine_v2/src/say_lexer.c engine/engine_v2/src/say_ast.c engine/engine_v2/src/say_parser.c engine/engine_v2/src/say_types.c engine/engine_v2/src/say_check.c engine/engine_v2/src/say_value.c engine/engine_v2/src/say_chunk.c engine/engine_v2/src/say_compiler.c engine/engine_v2/src/say_vm.c engine/engine_v2/src/say_stdlib.c engine/engine_v2/src/say_http.c engine/engine_v2/src/main.c -lm -lws2_32 -lbcrypt
+          gcc -O2 -std=c99 -Wall -Wextra -Werror -o engine/say-lsp.exe engine/engine_v2/src/say_error.c engine/engine_v2/src/say_lexer.c engine/engine_v2/src/say_ast.c engine/engine_v2/src/say_parser.c engine/engine_v2/src/say_types.c engine/engine_v2/src/say_check.c engine/engine_v2/lsp/say_lsp.c engine/engine_v2/lsp/lsp_main.c
+          gcc -O2 -std=c99 -Wall -Wextra -o engine/say_old.exe engine/src/say.c -lm -lws2_32
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: say-${{ matrix.os }}
           path: |
             engine/say
+            engine/say_old
             engine/say.exe
+            engine/say-lsp
+            engine/say-lsp.exe
+            engine/say_old.exe

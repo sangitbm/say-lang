@@ -1,0 +1,18 @@
+# Say VS Code extension demo: hover, go-to-definition, completion and diagnostics.
+define task add(a: number, b: number) -> number:
+    give back a + b
+
+define task find_price(name: text) -> maybe number:
+    if name equals "pen":
+        give back 50
+    give back nothing
+
+set prices: map of text to number = { pen: 50, book: 200 }
+show "नमस्ते! Total: {add(2, 3)}"
+
+# The next line has a deliberate type error (text instead of number):
+show add("two", 3)
+
+# Under --strict, this "maybe" value must be checked before use:
+set p = find_price("pen")
+show p + 1

@@ -1,0 +1,37 @@
+PASS  (as number "42" + 8) equals 50
+PASS  (as text 100) equals "100"
+PASS  (as bool 1) equals yes
+PASS  upper "say" equals "SAY"
+PASS  lower "SAY" equals "say"
+PASS  trim "  hi  " equals "hi"
+PASS  join (split "a,b,c" by ",") with "-" equals "a-b-c"
+PASS  (yes and not no) equals yes
+PASS  (10+5) equals 15
+PASS  (2 power 3) equals 8
+PASS  (6 bit and 3) equals 2
+PASS  items[0] equals 30
+PASS  items[-1] equals 40
+PASS  first of sort items equals 10
+PASS  tuple_blocked equals yes
+PASS  length of tags equals 3
+PASS  user.name equals "Sangit"
+PASS  user["role"] equals "creator"
+PASS  mood equals "great"
+PASS  label equals "Weekend"
+PASS  w equals 3
+PASS  total equals 15
+PASS  double(6) equals 12
+PASS  (current year is at least 2025) equals yes
+PASS  (today matches "^[0-9]+-[0-9]+-[0-9]+$") equals yes
+PASS  sqrt 16 equals 4
+PASS  floor 3.9 equals 3
+PASS  ceil 3.1 equals 4
+PASS  abs -9 equals 9
+PASS  round pi equals 3
+PASS  parsed.name equals "Sangit"
+PASS  parsed.role equals "creator"
+PASS  ("say2026" matches "^[a-z]+\d+$") equals yes
+PASS  ("hello" matches "^\d+$") equals no
+All 21 topics working natively in Say 0.6.0!
+
+Checks: 34/34 passed

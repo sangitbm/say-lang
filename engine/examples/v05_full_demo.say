@@ -1,4 +1,4 @@
-# Say 0.5.0 — Complete Native Features Demo
+# Say 0.6.0 — Complete Native Features Demo
 
 # 1. Native OOP: define blueprint + new + my. + mutating methods
 define blueprint Person(name, age):
@@ -56,13 +56,13 @@ check err_msg equals "Custom error triggered"
 check cleaned equals yes
 
 # 8. Folder & file cleanup
-make folder "/tmp/say_v05_dir"
-save "ok" to "/tmp/say_v05_dir/t.txt"
-check file exists "/tmp/say_v05_dir/t.txt" equals yes
-delete file "/tmp/say_v05_dir/t.txt"
-check file exists "/tmp/say_v05_dir/t.txt" equals no
+make folder "_say_tmp/say_v05_dir"
+save "ok" to "_say_tmp/say_v05_dir/t.txt"
+check file exists "_say_tmp/say_v05_dir/t.txt" equals yes
+delete file "_say_tmp/say_v05_dir/t.txt"
+check file exists "_say_tmp/say_v05_dir/t.txt" equals no
 
 # 9. CLI args & logging
 check length of args equals 2
 check args[0] equals "hello"
-log "Say 0.5.0 verified!"
+log "Say 0.6.0 verified!"

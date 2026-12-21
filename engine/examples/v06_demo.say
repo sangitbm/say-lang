@@ -40,9 +40,9 @@ set lucky = random 1 to 10
 check (lucky is at least 1 and lucky is at most 10) equals yes
 
 # 4. 1-line file I/O
-save "Hello from Say 0.6.0!" to "/tmp/say_v06_test.txt"
-check file exists "/tmp/say_v06_test.txt" equals yes
-check read "/tmp/say_v06_test.txt" equals "Hello from Say 0.6.0!"
+save "Hello from Say 0.6.0!" to "_say_tmp/say_v06_test.txt"
+check file exists "_say_tmp/say_v06_test.txt" equals yes
+check read "_say_tmp/say_v06_test.txt" equals "Hello from Say 0.6.0!"
 
 # 5. Safe try / if it fails as err (no crashes!)
 set caught = ""

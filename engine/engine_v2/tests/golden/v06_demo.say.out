@@ -1,0 +1,32 @@
+PASS  (10+5) equals 15
+PASS  (12*4) equals 48
+PASS  ((2+3)*4) equals 20
+PASS  (10-3) equals 7
+PASS  (10/2) equals 5
+PASS  user.name equals "Sangit"
+PASS  user["role"] equals "builder"
+PASS  user.score equals 150
+PASS  ("name" in user) equals yes
+PASS  length of user equals 3
+PASS  nums[0] equals 40
+PASS  nums[-1] equals 20
+PASS  sum of nums equals 100
+PASS  average of nums equals 25
+PASS  min of nums equals 10
+PASS  max of nums equals 40
+PASS  first of sort nums equals 10
+PASS  first of reverse nums equals 20
+PASS  upper "say" equals "SAY"
+PASS  lower "SAY" equals "say"
+PASS  trim "  hello  " equals "hello"
+PASS  round 3.7 equals 4
+PASS  abs -9 equals 9
+PASS  length of parts equals 3
+PASS  join parts with "-" equals "a-b-c"
+PASS  (lucky is at least 1 and lucky is at most 10) equals yes
+PASS  file exists "_say_tmp/say_v06_test.txt" equals yes
+PASS  read "_say_tmp/say_v06_test.txt" equals "Hello from Say 0.6.0!"
+PASS  ("divide by zero" in caught) equals yes
+Say 0.6.0 — all features verified!
+
+Checks: 29/29 passed

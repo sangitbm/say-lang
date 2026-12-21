@@ -205,7 +205,11 @@ static Value db_load_all(const char *path) {
 
 
 static char *g_lines[MAX_LINES];
+static char *g_line_files[MAX_LINES];
+static int g_line_nums[MAX_LINES];
 static int g_line_count = 0;
+static bool g_step_mode = false;
+static bool g_step_quit = false;
 
 static int g_checks_passed = 0;
 static int g_checks_failed = 0;
@@ -732,12 +736,45 @@ static const char *suggest_keyword(const char *word) {
     return best;
 }
 
+static const char *suggest_var(const char *name) {
+    if (!name || !name[0]) return NULL;
+    const char *best = NULL;
+    int best_d = 3;
+    int frames_to_check[2] = { g_frame_top, 0 };
+    for (int fi = 0; fi < 2; fi++) {
+        int f = frames_to_check[fi];
+        if (fi == 1 && f == frames_to_check[0]) break;
+        for (int i = 0; i < g_frames[f].count; i++) {
+            int d = edit_distance(name, g_frames[f].vars[i].name);
+            if (d > 0 && d < best_d) {
+                best_d = d;
+                best = g_frames[f].vars[i].name;
+            }
+        }
+    }
+    return best;
+}
+
 static void error_coach(int line_no, const char *msg, const char *hint) {
+    if (g_had_error && g_try_depth == 0) return;
     strncpy(g_last_error, msg, sizeof(g_last_error) - 1);
     g_last_error[sizeof(g_last_error) - 1] = '\0';
     g_had_error = true;
     if (g_try_depth > 0) return;
-    if (line_no > 0) {
+    if (line_no > 0 && line_no <= g_line_count) {
+        int idx = line_no - 1;
+        const char *fname = g_line_files[idx];
+        int real_ln = g_line_nums[idx] > 0 ? g_line_nums[idx] : line_no;
+        if (fname && fname[0]) {
+            fprintf(stderr, "\nSay Error Coach (%s, Line %d):\n", fname, real_ln);
+        } else {
+            fprintf(stderr, "\nSay Error Coach (Line %d):\n", real_ln);
+        }
+        if (g_lines[idx] && g_lines[idx][0]) {
+            fprintf(stderr, "  > %s\n", g_lines[idx]);
+        }
+        fprintf(stderr, "  %s\n", msg);
+    } else if (line_no > 0) {
         fprintf(stderr, "\nSay Error Coach (Line %d):\n  %s\n", line_no, msg);
     } else {
         fprintf(stderr, "\nSay Error Coach:\n  %s\n", msg);
@@ -1399,6 +1436,7 @@ static int find_arith_op_right(const char *s, char op) {
 
 static Value eval_expr_inner(const char *raw, int line_no);
 static Value eval_expr(const char *raw, int line_no) {
+    if (g_had_error) return make_nothing();
     if (g_expr_depth >= MAX_EXPR_DEPTH) {
         error_coach(line_no, "Expression nesting too deep.", "Break complex expressions into smaller lines.");
         return make_nothing();
@@ -2578,7 +2616,12 @@ static Value eval_expr_inner(const char *raw, int line_no) {
 
     char msg[160], hint[160];
     snprintf(msg, sizeof(msg), "Unknown name or expression: \"%s\".", s);
-    snprintf(hint, sizeof(hint), "Create it first with: set %s = ...", s);
+    const char *sug_v = suggest_var(s);
+    if (sug_v) {
+        snprintf(hint, sizeof(hint), "Did you mean \"%s\"? (Or create it with: set %s = ...)", sug_v, s);
+    } else {
+        snprintf(hint, sizeof(hint), "Create it first with: set %s = ...", s);
+    }
     error_coach(line_no, msg, hint);
     return make_nothing();
 }
@@ -2863,7 +2906,7 @@ static void say_http_serve(int port, int max_reqs, int line_no) {
 
 static void exec_block(int start, int end) {
     int i = start;
-    while (i < end && !g_had_error && !g_break && !g_continue && !g_returning) {
+    while (i < end && !g_had_error && !g_step_quit && !g_break && !g_continue && !g_returning) {
         if (g_gc_count >= g_gc_threshold && g_expr_depth == 0) gc_collect();
         if (g_safe_mode && ++g_safe_steps > MAX_SAFE_STEPS) {
             error_coach(i + 1, "Execution step limit reached in --safe mode.", "Check for infinite loops.");
@@ -2877,6 +2920,29 @@ static void exec_block(int start, int end) {
         int indent = count_indent(copy);
         char *s = trim(copy);
         if (!s[0]) { i++; continue; }
+
+        if (g_step_mode && g_try_depth == 0) {
+            const char *sf = g_line_files[i] ? g_line_files[i] : "<script>";
+            int sln = g_line_nums[i] > 0 ? g_line_nums[i] : line_no;
+            printf("\n[step %s:%d] %s\n", sf, sln, s);
+            if (g_frames[g_frame_top].count > 0) {
+                printf("  vars:");
+                for (int vi = 0; vi < g_frames[g_frame_top].count; vi++) {
+                    if (strcmp(g_frames[g_frame_top].vars[vi].name, "args") == 0) continue;
+                    char vbuf[128];
+                    value_to_str(&g_frames[g_frame_top].vars[vi].val, vbuf, sizeof(vbuf));
+                    printf(" %s=%s", g_frames[g_frame_top].vars[vi].name, vbuf);
+                }
+                printf("\n");
+            }
+            printf("  (Enter=next, c=continue, q=quit) > ");
+            fflush(stdout);
+            char scmd[64] = {0};
+            if (!fgets(scmd, sizeof(scmd), stdin)) { g_step_quit = true; return; }
+            char *st = trim(scmd);
+            if (strcmp(st, "q") == 0 || strcmp(st, "quit") == 0) { g_step_quit = true; return; }
+            if (strcmp(st, "c") == 0 || strcmp(st, "continue") == 0) g_step_mode = false;
+        }
 
         if (strcmp(s, "do nothing") == 0 || strcmp(s, "pass") == 0) { i++; continue; }
         if (strcmp(s, "stop") == 0) { g_break = true; return; }
@@ -2967,6 +3033,7 @@ static void exec_block(int start, int end) {
 
         if (strncmp(s, "show ", 5) == 0) {
             Value v = eval_expr(s + 5, line_no);
+            if (g_had_error) return;
             char out[MAX_STR];
             value_to_str(&v, out, sizeof(out));
             printf("%s\n", out);
@@ -3671,9 +3738,15 @@ static bool load_file(const char *path) {
     char buf[MAX_LINE_LEN];
     int open_idx = -1;
     int open_depth = 0;
+    int file_line = 0;
+    size_t plen = strlen(path);
     while (fgets(buf, sizeof(buf), f) && g_line_count < MAX_LINES) {
+        file_line++;
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = '\0';
+        g_line_files[g_line_count] = (char *)xmalloc(plen + 1);
+        memcpy(g_line_files[g_line_count], path, plen + 1);
+        g_line_nums[g_line_count] = file_line;
         if (open_idx >= 0 && open_depth > 0) {
             char stripped[MAX_LINE_LEN];
             memcpy(stripped, buf, len + 1);
@@ -3785,8 +3858,52 @@ static void free_lines(void) {
     for (int i = 0; i < g_line_count; i++) {
         free(g_lines[i]);
         g_lines[i] = NULL;
+        free(g_line_files[i]);
+        g_line_files[i] = NULL;
+        g_line_nums[i] = 0;
     }
     g_line_count = 0;
+}
+
+static int run_learn(void) {
+    static const char *titles[10] = {
+        "1/10: Variables & Constants (set / keep)",
+        "2/10: Math & Expressions",
+        "3/10: Strings & Interpolation",
+        "4/10: Lists & Maps",
+        "5/10: Conditionals (if / otherwise)",
+        "6/10: Loops (repeat / for each)",
+        "7/10: Reusable Tasks (define task)",
+        "8/10: Error Handling & Checks (try / check)",
+        "9/10: Zero-Trust Sandbox (--safe)",
+        "10/10: Security-First Passwords & HTTP"
+    };
+    static const char *lessons[10] = {
+        "  set score = 10\n  keep app = \"Say\"\n  show \"{app}: {score}\"\n  -> Use `set` for values that change, `keep` for constants.",
+        "  set total = (120 + 30) * 2\n  show total\n  -> Supports +, -, *, /, mod, power, sqrt, round, abs.",
+        "  set user = \"Aarav\"\n  show \"Hello, {user}!\"\n  -> Put any variable or expression inside {braces} in double quotes.",
+        "  keep items = [\n      { id: 1, name: \"Pen\", price: 50 },\n      { id: 2, name: \"Book\", price: 200 }\n  ]\n  show items[0].name\n  -> Lists and maps can be nested and span multiple lines.",
+        "  set age = 20\n  if age >= 18:\n      show \"Allowed\"\n  otherwise:\n      show \"Blocked\"\n  -> Indent blocks with 4 spaces.",
+        "  repeat 3 times:\n      show \"Hi!\"\n  for each n in [1, 2, 3]:\n      show n * 10\n  -> Clean, readable loops with `stop` and `skip`.",
+        "  define task greet(name):\n      give back \"Welcome, {name}!\"\n  show greet(\"Maya\")\n  -> Tasks return values with `give back`.",
+        "  try:\n      set x = 10 / 0\n  catch err:\n      show \"Caught: {err}\"\n  check (2 + 2) equals 4\n  -> `check` lets you test your code with `say test file.say`.",
+        "  say --safe run untrusted.say\n  say --safe --allow-read=./data run script.say\n  -> `--safe` blocks file, env, shell, and network access by default.",
+        "  set h = hash password \"secret123\"\n  check (verify password \"secret123\" against h) equals yes\n  on get \"/health\":\n      give back \"ok\"\n  serve on port 8080\n  -> Built-in PBKDF2-HMAC-SHA256 hashing and security-hardened HTTP."
+    };
+    printf("Say 0.6.0 Interactive Lessons (10 short steps)\n");
+    printf("Press Enter for the next lesson, or type q to exit.\n");
+    for (int i = 0; i < 10; i++) {
+        printf("\n--- %s ---\n%s\n", titles[i], lessons[i]);
+        if (i < 9) {
+            printf("\n[Enter = next, q = quit] > ");
+            fflush(stdout);
+            char buf[32] = {0};
+            if (!fgets(buf, sizeof(buf), stdin)) break;
+            if (buf[0] == 'q' || buf[0] == 'Q') break;
+        }
+    }
+    printf("\nYou finished Say Learn! Next: try `say step examples/hello.say` or `say`.\n");
+    return 0;
 }
 
 int main(int argc, char **argv) {
@@ -3807,6 +3924,8 @@ int main(int argc, char **argv) {
         printf("  say                  Start interactive say> prompt\n");
         printf("  say run <file.say>   Run a Say file\n");
         printf("  say test <file.say>  Run checks in a Say file\n");
+        printf("  say step <file.say>  Step through a Say file line by line\n");
+        printf("  say learn            Open 10 short interactive Say lessons\n");
         printf("  say --safe run <f>   Run untrusted script in sandbox (zero-trust default)\n");
         printf("  --allow-read=<dir>   Grant scoped read permission in --safe mode\n");
         printf("  --allow-write=<dir>  Grant scoped write permission in --safe mode\n");
@@ -3815,6 +3934,9 @@ int main(int argc, char **argv) {
         printf("  say new <app-name>   Create a new Say project folder\n");
         printf("  say --version        Show installed Say version\n");
         return 0;
+    }
+    if (strcmp(argv[1], "learn") == 0) {
+        return run_learn();
     }
     if (strcmp(argv[1], "new") == 0 && argc >= 3) {
         return scaffold_project(argv[2]);
@@ -3838,7 +3960,9 @@ int main(int argc, char **argv) {
         arg_idx++;
     }
     if (arg_idx >= argc) { run_repl(); gc_free_all(); free_lines(); return 0; }
-    const char *file = ((strcmp(argv[arg_idx], "run") == 0 || strcmp(argv[arg_idx], "test") == 0) && argc > arg_idx + 1) ? argv[arg_idx + 1] : argv[arg_idx];
+    bool has_subcmd = (strcmp(argv[arg_idx], "run") == 0 || strcmp(argv[arg_idx], "test") == 0 || strcmp(argv[arg_idx], "step") == 0) && argc > arg_idx + 1;
+    if (strcmp(argv[arg_idx], "step") == 0 && argc > arg_idx + 1) g_step_mode = true;
+    const char *file = has_subcmd ? argv[arg_idx + 1] : argv[arg_idx];
     if (!load_file(file)) {
         fprintf(stderr, "Say Error Coach: Could not open \"%s\".\n", file);
         return 1;
@@ -3846,7 +3970,7 @@ int main(int argc, char **argv) {
 
     {
         Value cli_args = make_list();
-        int arg_start = ((strcmp(argv[arg_idx], "run") == 0 || strcmp(argv[arg_idx], "test") == 0) && argc > arg_idx + 1) ? (arg_idx + 2) : (arg_idx + 1);
+        int arg_start = has_subcmd ? (arg_idx + 2) : (arg_idx + 1);
         for (int a = arg_start; a < argc; a++) list_push(&cli_args, make_str(argv[a]));
         set_var("args", cli_args, false, 0);
     }
