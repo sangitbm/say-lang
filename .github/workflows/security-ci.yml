@@ -47,7 +47,7 @@ jobs:
       - name: Build & test Say VM (ASan + UBSan + -Werror)
         working-directory: engine
         run: |
-          CORE="engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c"
+          CORE="engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c"
           VM="$CORE engine_v2/src/say_value.c engine_v2/src/say_chunk.c engine_v2/src/say_compiler.c engine_v2/src/say_vm.c engine_v2/src/say_stdlib.c engine_v2/src/say_http.c"
           gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined $VM engine_v2/src/main.c -lm -o say_vm_asan
           gcc -O1 -g -std=c99 -Wall -Wextra -Werror -DSAY_GC_STRESS -fsanitize=address,undefined $VM engine_v2/tests/test_vm.c -lm -o test_vm_gc
