@@ -1,0 +1,9 @@
+Welcome to Say 0.3.0!
+Easy for everyone
+Items (3): ["apple", "cherry", "date"]
+PASS  add_numbers(2, 3) equals 5
+PASS  length of items equals 3
+PASS  first of items equals "apple"
+PASS  last of items equals "date"
+
+Checks: 4/4 passed

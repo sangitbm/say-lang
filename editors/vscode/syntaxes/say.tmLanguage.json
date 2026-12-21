@@ -1,0 +1,129 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Say",
+  "scopeName": "source.say",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#keywords" },
+    { "include": "#operators" },
+    { "include": "#definitions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.say",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.say",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.say",
+              "match": "\\\\."
+            },
+            {
+              "name": "meta.embedded.line.say",
+              "begin": "\\{",
+              "end": "\\}",
+              "beginCaptures": {
+                "0": { "name": "punctuation.section.interpolation.begin.say" }
+              },
+              "endCaptures": {
+                "0": { "name": "punctuation.section.interpolation.end.say" }
+              },
+              "patterns": [
+                { "include": "$self" }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.raw.say",
+          "begin": "'",
+          "end": "'"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.say",
+          "match": "\\b\\d+(?:\\.\\d+)?\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.say",
+          "match": "\\b(?:yes|no|nothing)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.composite.say",
+          "match": "\\b(?:list\\s+of|map\\s+of|or\\s+error|maybe)\\b"
+        },
+        {
+          "name": "storage.type.primitive.say",
+          "match": "\\b(?:number|text|bool|nothing|any|error)\\b"
+        }
+      ]
+    },
+    "definitions": {
+      "patterns": [
+        {
+          "match": "\\b(define\\s+task)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.say" },
+            "2": { "name": "entity.name.function.say" }
+          }
+        },
+        {
+          "match": "\\b(define\\s+blueprint)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.say" },
+            "2": { "name": "entity.name.class.say" }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.say",
+          "match": "\\b(?:if\\s+it\\s+fails\\s+as|if\\s+it\\s+fails|give\\s+back|otherwise\\s+if|for\\s+each|do\\s+nothing|on\\s+get|on\\s+post|serve\\s+on\\s+port|define\\s+task|define\\s+blueprint|secure\\s+token|hash\\s+password|verify\\s+password)\\b"
+        },
+        {
+          "name": "keyword.control.say",
+          "match": "\\b(?:set|keep|if|otherwise|match|case|repeat|times|while|stop|skip|pass|try|fail|check|use|show|from|new|against|to)\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.word.say",
+          "match": "\\b(?:is\\s+not\\s+same\\s+as|is\\s+not\\s+nothing|is\\s+greater\\s+than|is\\s+less\\s+than|is\\s+at\\s+least|is\\s+at\\s+most|is\\s+same\\s+as|is\\s+nothing|is\\s+empty|is\\s+not|whole\\s+divide|shift\\s+left|shift\\s+right|bit\\s+and|bit\\s+or|bit\\s+xor|bit\\s+not|secure\\s+equals|not\\s+in|equals|matches|mod|power|and|or|not|in)\\b"
+        },
+        {
+          "name": "keyword.operator.symbol.say",
+          "match": "->|\\.\\.|[+\\-*/=<>!&|^~]"
+        }
+      ]
+    }
+  }
+}

@@ -19,8 +19,8 @@ check blocked equals yes
 
 # 4. Automatic XSS / HTML escaping
 check (escape html "<script>alert(1)</script>") equals "&lt;script&gt;alert(1)&lt;/script&gt;"
-build screen "<script>bad()</script>" button "Go" to "/tmp/say_xss_test.html"
-set html_out = read "/tmp/say_xss_test.html"
+build screen "<script>bad()</script>" button "Go" to "_say_tmp/say_xss_test.html"
+set html_out = read "_say_tmp/say_xss_test.html"
 check ("<script>" not in html_out) equals yes
 check ("&lt;script&gt;" in html_out) equals yes
 

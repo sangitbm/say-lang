@@ -1,0 +1,38 @@
+PASS  (10 + 5) equals 15
+PASS  (10 - 3) equals 7
+PASS  (4 * 5) equals 20
+PASS  (10 / 4) equals 2.5
+PASS  (10 mod 3) equals 1
+PASS  (2 power 3) equals 8
+PASS  (10 whole divide 3) equals 3
+PASS  score equals 6
+PASS  (10 is greater than 5) equals yes
+PASS  (3 is less than 7) equals yes
+PASS  (5 is at least 5) equals yes
+PASS  (4 is at most 4) equals yes
+PASS  (5 is not 6) equals yes
+PASS  ("" is empty) equals yes
+PASS  (yes and no) equals no
+PASS  (yes or no) equals yes
+PASS  (not no) equals yes
+PASS  missing is nothing
+PASS  (list_a is same as list_a) equals yes
+PASS  (list_a is not same as list_b) equals yes
+PASS  ("apple" in fruits) equals yes
+PASS  ("mango" not in fruits) equals yes
+PASS  ("Say" in "Hello Say") equals yes
+PASS  (6 bit and 3) equals 2
+PASS  (6 & 3) equals 2
+PASS  (6 bit or 3) equals 7
+PASS  (6 | 3) equals 7
+PASS  (6 bit xor 3) equals 5
+PASS  (6 ^ 3) equals 5
+PASS  (bit not 5) equals -6
+PASS  (~5) equals -6
+PASS  (3 shift left 1) equals 6
+PASS  (3 << 1) equals 6
+PASS  (6 shift right 1) equals 3
+PASS  (6 >> 1) equals 3
+All 7 operator groups working in Say 0.6.0!
+
+Checks: 35/35 passed

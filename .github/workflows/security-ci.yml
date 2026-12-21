@@ -1,0 +1,76 @@
+name: Security & Sanitizer CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gcc11-make:
+    # Older GCC + Ubuntu fortify catches warnings newer compilers miss; `make` must build with -Werror.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: make (VM engine, -O2 -Werror) + tests
+        working-directory: engine
+        run: |
+          make
+          make say_old
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/tests/test_types.c -lm -o test_types && ./test_types
+          python3 engine_v2/tests/run_golden.py --bin ./say
+          python3 engine_v2/tests/test_http.py --bin ./say
+          python3 engine_v2/tests/test_sandbox.py --bin ./say
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror -DNDEBUG engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/tests/test_check.c -o test_check && ./test_check
+          python3 engine_v2/tests/test_check.py --bin ./say
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror -DNDEBUG engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/lsp/say_lsp.c engine_v2/tests/test_lsp_utf16.c -o test_lsp_utf16 && ./test_lsp_utf16
+          make lsp
+          python3 engine_v2/tests/test_lsp.py --bin ./say-lsp
+
+  asan-ubsan-gc-stress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release (-O2 -D_FORTIFY_SOURCE=2 -Werror)
+        working-directory: engine
+        run: |
+          VM="engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/src/say_value.c engine_v2/src/say_chunk.c engine_v2/src/say_compiler.c engine_v2/src/say_vm.c engine_v2/src/say_stdlib.c engine_v2/src/say_http.c engine_v2/src/main.c"
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror $VM -lm -o say_rel
+          python3 engine_v2/tests/run_golden.py --bin ./say_rel
+          python3 engine_v2/tests/test_http.py --bin ./say_rel
+          python3 engine_v2/tests/test_sandbox.py --bin ./say_rel
+          python3 engine_v2/tests/test_check.py --bin ./say_rel
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/lsp/say_lsp.c engine_v2/lsp/lsp_main.c -o say-lsp_rel
+          gcc -O2 -D_FORTIFY_SOURCE=2 -std=c99 -Wall -Wextra -Werror -DNDEBUG engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/lsp/say_lsp.c engine_v2/tests/test_lsp_utf16.c -o test_lsp_utf16_rel
+          ./test_lsp_utf16_rel
+          python3 engine_v2/tests/test_lsp.py --bin ./say-lsp_rel
+
+      - name: Build & test Say VM (ASan + UBSan + -Werror)
+        working-directory: engine
+        run: |
+          CORE="engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c"
+          VM="$CORE engine_v2/src/say_value.c engine_v2/src/say_chunk.c engine_v2/src/say_compiler.c engine_v2/src/say_vm.c engine_v2/src/say_stdlib.c engine_v2/src/say_http.c"
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined $VM engine_v2/src/main.c -lm -o say_vm_asan
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -DSAY_GC_STRESS -fsanitize=address,undefined $VM engine_v2/tests/test_vm.c -lm -o test_vm_gc
+          ./test_vm_gc examples
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/tests/test_types.c -lm -o test_types_asan
+          ./test_types_asan
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/tests/test_check.c -lm -o test_check_asan
+          ./test_check_asan
+          python3 engine_v2/tests/run_golden.py --bin ./say_vm_asan
+          python3 engine_v2/tests/test_http.py --bin ./say_vm_asan
+          python3 engine_v2/tests/test_sandbox.py --bin ./say_vm_asan
+          python3 engine_v2/tests/test_check.py --bin ./say_vm_asan
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/lsp/say_lsp.c engine_v2/lsp/lsp_main.c -o say-lsp_asan
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c engine_v2/src/say_types.c engine_v2/src/say_check.c engine_v2/lsp/say_lsp.c engine_v2/tests/test_lsp_utf16.c -o test_lsp_utf16_asan
+          ./test_lsp_utf16_asan
+          python3 engine_v2/tests/test_lsp.py --bin ./say-lsp_asan
+
+      - name: Fuzz frontend (lexer + parser under ASan + UBSan)
+        working-directory: engine
+        run: |
+          CORE="engine_v2/src/say_error.c engine_v2/src/say_lexer.c engine_v2/src/say_ast.c engine_v2/src/say_parser.c"
+          gcc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined $CORE engine_v2/fuzz/fuzz_frontend.c -o fuzz_frontend
+          ./fuzz_frontend   # no argument: runs the built-in 2000-input mutation corpus (an argument is read as a file path)
+
+      - name: Run legacy security fuzz script
+        run: python3 fuzz/fuzz_say.py

@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Say: 1. Build engine + language server",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "build.bat"],
+      "options": { "cwd": "${workspaceFolder}/engine" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Say: 2. Quick test (run, check, language server)",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "say.exe --version && say.exe run examples\\hello.say && say.exe check examples\\hello.say && say.exe check --strict ..\\editors\\vscode\\test-fixtures\\demo.say & if exist say-lsp.exe (echo say-lsp.exe is built) else (echo say-lsp.exe is MISSING)"],
+      "options": { "cwd": "${workspaceFolder}/engine" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Say: 3. Package + install VS Code extension",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "npm ci && npx --yes @vscode/vsce@3 package && code --install-extension say-lang-0.7.0.vsix --force"],
+      "options": { "cwd": "${workspaceFolder}/editors/vscode" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    }
+  ]
+}

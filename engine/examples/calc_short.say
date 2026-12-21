@@ -1,4 +1,4 @@
-# Short Single-Line `if` Calculator in Say 0.5.0
+# Short Single-Line `if` Calculator in Say 0.6.0
 set a = ask number "First number:"
 set op = ask "Operator (+, -, *, /):"
 set b = ask number "Second number:"

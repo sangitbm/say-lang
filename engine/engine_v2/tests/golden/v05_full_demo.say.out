@@ -1,0 +1,25 @@
+PASS  type of p equals "Person"
+PASS  p.greet() equals "Hi, I'm Sangit"
+PASS  p.age equals 23
+PASS  type of 42 equals "number"
+PASS  type of "Say" equals "text"
+PASS  type of yes equals "bool"
+PASS  type of [1, 2] equals "list"
+PASS  type of { a: 1 } equals "map"
+PASS  type of nothing equals "nothing"
+PASS  status equals "adult"
+PASS  replace "world" with "Say" in "hello world" equals "hello Say"
+PASS  length of mid equals 3
+PASS  mid[0] equals 20
+PASS  ("SayLang"[0..3]) equals "Say"
+PASS  freq.a equals 3
+PASS  freq.b equals 1
+PASS  err_msg equals "Custom error triggered"
+PASS  cleaned equals yes
+PASS  file exists "_say_tmp/say_v05_dir/t.txt" equals yes
+PASS  file exists "_say_tmp/say_v05_dir/t.txt" equals no
+PASS  length of args equals 2
+PASS  args[0] equals "hello"
+[LOG] Say 0.6.0 verified!
+
+Checks: 22/22 passed

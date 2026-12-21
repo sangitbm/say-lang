@@ -1,4 +1,4 @@
-# Say 0.4.0 — All 7 Operator Groups Tested
+# Say 0.6.0 — All 7 Operator Groups Tested
 
 # 1. Arithmetic
 check (10 + 5) equals 15
@@ -58,4 +58,4 @@ check (3 << 1) equals 6
 check (6 shift right 1) equals 3
 check (6 >> 1) equals 3
 
-show "All 7 operator groups working in Say 0.4.0!"
+show "All 7 operator groups working in Say 0.6.0!"

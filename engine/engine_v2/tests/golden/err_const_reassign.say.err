@@ -1,0 +1,6 @@
+
+Say Error Coach (engine_v2/tests/error_cases/err_const_reassign.say, Line 2, Col 1):
+     2 | set pi_val = 4
+       | ^~~
+  Cannot change constant 'pi_val' created with 'keep'.
+  Hint: Use 'set' instead of 'keep' if this value needs to change.

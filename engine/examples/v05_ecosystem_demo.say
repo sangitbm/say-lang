@@ -1,4 +1,4 @@
-# Say 0.5.0 — Ecosystem Demo (OOP Inheritance, Stats/ML, Embedded DB, Charts, Turtle, GUI)
+# Say 0.6.0 — Ecosystem Demo (OOP Inheritance, Stats/ML, Embedded DB, Charts, Turtle, GUI)
 
 # 1. OOP Inheritance & Polymorphism
 define blueprint Animal(name):
@@ -25,16 +25,16 @@ set ys = [2, 4, 6, 8]
 check round predict linear xs ys at 5 equals 10
 
 # 3. Built-in Local Database (CRUD)
-delete file "/tmp/say_users.db"
-db insert { name: "Sangit", role: "creator" } into "/tmp/say_users.db"
-db insert { name: "Asha", role: "builder" } into "/tmp/say_users.db"
-set all_users = db all "/tmp/say_users.db"
+delete file "_say_tmp/say_users.db"
+db insert { name: "Sangit", role: "creator" } into "_say_tmp/say_users.db"
+db insert { name: "Asha", role: "builder" } into "_say_tmp/say_users.db"
+set all_users = db all "_say_tmp/say_users.db"
 check length of all_users equals 2
-set creators = db find "/tmp/say_users.db" where role equals "creator"
+set creators = db find "_say_tmp/say_users.db" where role equals "creator"
 check length of creators equals 1
 check creators[0].name equals "Sangit"
-db delete "/tmp/say_users.db" where name equals "Asha"
-check length of db all "/tmp/say_users.db" equals 1
+db delete "_say_tmp/say_users.db" where name equals "Asha"
+check length of db all "_say_tmp/say_users.db" equals 1
 
 # 4. Turtle SVG Graphics
 turtle start
@@ -42,15 +42,15 @@ turtle color "#10b981"
 repeat 4 times:
     turtle forward 100
     turtle right 90
-turtle save "/tmp/say_square.svg"
-check file exists "/tmp/say_square.svg" equals yes
+turtle save "_say_tmp/say_square.svg"
+check file exists "_say_tmp/say_square.svg" equals yes
 
 # 5. 1-Line Bar Chart (HTML/SVG)
-chart bar [10, 25, 18, 32] labels ["Q1", "Q2", "Q3", "Q4"] to "/tmp/say_chart.html"
-check file exists "/tmp/say_chart.html" equals yes
+chart bar [10, 25, 18, 32] labels ["Q1", "Q2", "Q3", "Q4"] to "_say_tmp/say_chart.html"
+check file exists "_say_tmp/say_chart.html" equals yes
 
 # 6. 1-Line GUI Screen Builder (HTML)
-build screen "Say App" button "Say Hello" to "/tmp/say_gui.html"
-check file exists "/tmp/say_gui.html" equals yes
+build screen "Say App" button "Say Hello" to "_say_tmp/say_gui.html"
+check file exists "_say_tmp/say_gui.html" equals yes
 
-show "All ecosystem features verified in Say 0.5.0!"
+show "All ecosystem features verified in Say 0.6.0!"
